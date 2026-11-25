@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('public catalog lists active activities, day trips, and transfers in English', function () {
+test('public catalog lists active activities and day trips but not transfers', function () {
     $destination = Destination::query()->create([
         'name' => 'Ubud',
         'slug' => 'ubud',
@@ -20,14 +20,14 @@ test('public catalog lists active activities, day trips, and transfers in Englis
         'destination_id' => $destination->id,
         'title' => 'Ayung River Rafting',
         'slug' => 'ayung-river-rafting',
-        'price' => 500000,
+        'price' => 27.77,
         'is_active' => true,
     ]);
 
     $daytrip = Daytrip::query()->create([
         'title' => 'Ubud Culture Daytrip',
         'slug' => 'ubud-culture-daytrip',
-        'price' => 800000,
+        'price' => 44.44,
         'is_active' => true,
     ]);
 
@@ -40,8 +40,8 @@ test('public catalog lists active activities, day trips, and transfers in Englis
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 350000,
-        'return_price' => 550000,
+        'one_way_price' => 19.44,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 
@@ -49,35 +49,72 @@ test('public catalog lists active activities, day trips, and transfers in Englis
         'destination_id' => $destination->id,
         'title' => 'Inactive Experience',
         'slug' => 'inactive-experience',
-        'price' => 100000,
+        'price' => 5.55,
         'is_active' => false,
     ]);
 
     $this->get(route('catalog.index'))
         ->assertOk()
         ->assertSee('Ayung River Rafting')
+        ->assertSee('Sample rating: 4.8 out of 5', false)
         ->assertSee('Ubud Culture Daytrip')
-        ->assertSee('Airport to Ubud')
-        ->assertSee('Route-based pricing')
-        ->assertSee('Choose your route to see fares')
+        ->assertDontSee('Airport to Ubud')
+        ->assertDontSee('Route-based pricing')
+        ->assertDontSee('Choose your route to see fares')
         ->assertDontSee('IDR 350,000')
         ->assertSee('Browse all packages')
+        ->assertSee('Free Cancellation')
+        ->assertSee('Pickup Available')
+        ->assertSee('Guided Tour')
+        ->assertSee('Led by expert local guide')
         ->assertDontSee('Pilih aktivitas')
         ->assertDontSee('Inactive Experience');
 
     $this->get(route('products.show', ['type' => 'daytrip', 'slug' => $daytrip->slug]))
         ->assertOk()
         ->assertSee('Plan your trip')
+        ->assertSee('Sample rating: 4.8 out of 5', false)
         ->assertDontSee('Rencanakan perjalanan')
         ->assertSee('IDR 800,000');
+});
+
+test('homepage recommends active destinations with featured destinations first', function () {
+    Destination::query()->create([
+        'name' => 'Seminyak',
+        'slug' => 'seminyak',
+        'is_active' => true,
+    ]);
+
+    Destination::query()->create([
+        'name' => 'Ubud',
+        'slug' => 'ubud',
+        'region' => 'Gianyar',
+        'short_description' => 'Rice terraces and local culture.',
+        'is_featured' => true,
+        'is_active' => true,
+    ]);
+
+    Destination::query()->create([
+        'name' => 'Hidden Coast',
+        'slug' => 'hidden-coast',
+        'is_featured' => true,
+        'is_active' => false,
+    ]);
+
+    $this->get(route('catalog.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['Recommended destinations', 'Ubud', 'Seminyak'])
+        ->assertSee('Gianyar')
+        ->assertSee('Rice terraces and local culture.')
+        ->assertDontSee('Hidden Coast');
 });
 
 test('checkout snapshots the product price and calculates a 30 percent deposit server side', function () {
     $daytrip = Daytrip::query()->create([
         'title' => 'Ubud Culture Daytrip',
         'slug' => 'ubud-culture-daytrip',
-        'price' => 250000,
-        'discount_price' => 100000,
+        'price' => 13.88,
+        'discount_price' => 5.55,
         'is_active' => true,
     ]);
 
@@ -98,10 +135,10 @@ test('checkout snapshots the product price and calculates a 30 percent deposit s
     expect($order->product_name)->toBe('Ubud Culture Daytrip')
         ->and($order->product_type)->toBe('daytrip')
         ->and($order->product_id)->toBe($daytrip->id)
-        ->and($order->unit_price)->toBe(100000)
+        ->and($order->unit_price)->toBe('5.55')
         ->and($order->quantity)->toBe(2)
-        ->and($order->total_amount)->toBe(200000)
-        ->and($order->deposit_amount)->toBe(60000)
+        ->and($order->total_amount)->toBe('11.10')
+        ->and($order->deposit_amount)->toBe('3.33')
         ->and($order->payment_status)->toBe('unpaid');
 
     $this->get(route('orders.confirmation'))
@@ -123,8 +160,8 @@ test('transfer booking requires at least one passenger', function () {
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 350000,
-        'return_price' => 550000,
+        'one_way_price' => 19.44,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 

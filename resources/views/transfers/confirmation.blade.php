@@ -47,7 +47,7 @@
                 @endif
                 <div>
                     <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Selected fare per vehicle</dt>
-                    <dd class="mt-1 font-black">IDR {{ number_format($booking->unit_price, 0, '.', ',') }}</dd>
+                    <dd class="mt-1 font-black"><x-price :amount="$booking->unit_price" :rate="$usdIdrRate" /></dd>
                 </div>
             </dl>
 

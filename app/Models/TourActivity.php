@@ -33,6 +33,8 @@ class TourActivity extends Model
             'exclusions' => 'array',
             'itinerary' => 'array',
             'gallery' => 'array',
+            'price' => 'decimal:2',
+            'discount_price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

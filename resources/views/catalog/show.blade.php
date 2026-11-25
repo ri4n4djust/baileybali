@@ -23,14 +23,15 @@
             <div class="mt-8">
                 <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-900">{{ $product['type_label'] }}</span>
                 <h1 class="mt-4 text-3xl font-black leading-tight tracking-tight sm:text-5xl">{{ $product['title'] }}</h1>
+                <x-rating class="mt-4" />
                 @if ($product['subtitle'])
                     <p class="mt-3 text-lg text-slate-500">{{ $product['subtitle'] }}</p>
                 @endif
                 <div class="mt-6 flex items-baseline gap-3">
-                    <p class="text-2xl font-black text-emerald-900">IDR {{ number_format($product['price'], 0, '.', ',') }}</p>
+                    <x-price :amount="$product['price']" :rate="$usdIdrRate" class="text-2xl font-black text-emerald-900" />
                     <span class="text-sm text-slate-500">{{ $product['unit_label'] }}</span>
                     @if ($product['has_discount'])
-                        <span class="text-sm text-slate-400 line-through">IDR {{ number_format($product['regular_price'], 0, '.', ',') }}</span>
+                        <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" class="text-sm text-slate-400 line-through" />
                     @endif
                 </div>
                 @if ($product['description'])

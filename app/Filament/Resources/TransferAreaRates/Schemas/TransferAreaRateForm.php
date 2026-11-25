@@ -43,14 +43,16 @@ class TransferAreaRateForm
                         TextInput::make('one_way_price')
                             ->label('One-way Price')
                             ->numeric()
+                            ->step(0.01)
                             ->minValue(0)
-                            ->prefix('IDR')
+                            ->prefix('USD')
                             ->required(),
                         TextInput::make('return_price')
                             ->label('Return Price')
                             ->numeric()
+                            ->step(0.01)
                             ->minValue(0)
-                            ->prefix('IDR')
+                            ->prefix('USD')
                             ->required(),
                         Toggle::make('is_active')
                             ->label('Active')

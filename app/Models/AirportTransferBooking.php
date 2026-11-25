@@ -66,7 +66,7 @@ class AirportTransferBooking extends Model
             'destination_latitude' => 'decimal:7',
             'destination_longitude' => 'decimal:7',
             'passengers' => 'integer',
-            'unit_price' => 'integer',
+            'unit_price' => 'decimal:2',
         ];
     }
 

@@ -24,16 +24,16 @@ test('airport transfer stores place names coordinates and separate fares', funct
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 350000,
-        'return_price' => 550000,
+        'one_way_price' => 19.44,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 
     expect($transfer->origin)->toBe('Ubud Palace Hotel')
         ->and((float) $transfer->origin_latitude)->toBe(-8.5069)
         ->and((float) $transfer->destination_longitude)->toBe(115.2797)
-        ->and($transfer->one_way_price)->toBe(350000)
-        ->and($transfer->return_price)->toBe(550000);
+        ->and($transfer->one_way_price)->toBe('19.44')
+        ->and($transfer->return_price)->toBe('30.55');
 });
 
 test('Filament saves hidden destination names and coordinates for airport transfers', function () {
@@ -59,8 +59,8 @@ test('Filament saves hidden destination names and coordinates for airport transf
             'vehicle_type' => 'Avanza',
             'max_passengers' => 4,
             'max_luggage' => 2,
-            'one_way_price' => 350000,
-            'return_price' => 500000,
+            'one_way_price' => 19.44,
+            'return_price' => 27.77,
             'is_active' => true,
         ])
         ->call('create')
@@ -107,8 +107,8 @@ test('Filament uses Google Places for both hotel transfer endpoints', function (
             'vehicle_type' => 'Avanza',
             'max_passengers' => 4,
             'max_luggage' => 2,
-            'one_way_price' => 600000,
-            'return_price' => 1000000,
+            'one_way_price' => 33.33,
+            'return_price' => 55.55,
             'is_active' => true,
         ])
         ->call('create')
@@ -148,8 +148,8 @@ test('transfer page shows fleet information and customer location fields', funct
             'vehicle_type' => 'Toyota Avanza',
             'max_passengers' => 4,
             'max_luggage' => 2,
-            'one_way_price' => 350000,
-            'return_price' => 550000,
+            'one_way_price' => 19.44,
+            'return_price' => 30.55,
             'is_active' => true,
         ]);
     }
@@ -160,6 +160,16 @@ test('transfer page shows fleet information and customer location fields', funct
         ->assertSee('Airport Drop-off')
         ->assertSee('Hotel to Hotel')
         ->assertSee('Transfer information')
+        ->assertSee('One-way price')
+        ->assertSee('Return price')
+        ->assertSee('Remarks / Terms & Conditions')
+        ->assertSee('Fares are per vehicle, not per person, and include the car, driver, gasoline, and parking fees.')
+        ->assertSee('Each car accommodates up to 4 passengers with luggage.')
+        ->assertSee('A surcharge of')
+        ->assertSee('data-price-usd="15.00"', false)
+        ->assertSee('IDR 270,000')
+        ->assertSee('IDR 350,000')
+        ->assertSee('IDR 550,000')
         ->assertSee('Route fare')
         ->assertSee('Choose a Google Maps location to check the fare.')
         ->assertSee('name="airport_transfer_id"', false)
@@ -195,8 +205,8 @@ test('transfer booking is stored independently from orders and snapshots transfe
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 350000,
-        'return_price' => 550000,
+        'one_way_price' => 19.44,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 
@@ -234,7 +244,7 @@ test('transfer booking is stored independently from orders and snapshots transfe
         ->and($booking->vehicle_type)->toBe('To be assigned')
         ->and($booking->journey_type)->toBe('return')
         ->and($booking->return_date->toDateString())->toBe(now()->addDays(2)->toDateString())
-        ->and($booking->unit_price)->toBe(550000)
+        ->and($booking->unit_price)->toBe('30.55')
         ->and($booking->passengers)->toBe(3)
         ->and($booking->status)->toBe('pending');
 
@@ -272,8 +282,8 @@ test('hotel-to-hotel booking stores both customer-selected Google Places locatio
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 600000,
-        'return_price' => 1000000,
+        'one_way_price' => 33.33,
+        'return_price' => 55.55,
         'is_active' => true,
     ]);
 
@@ -298,7 +308,7 @@ test('hotel-to-hotel booking stores both customer-selected Google Places locatio
         ->and($booking->destination_area)->toBe('Ubud Hotel')
         ->and((float) $booking->origin_latitude)->toBe(-8.6913)
         ->and((float) $booking->destination_latitude)->toBe(-8.5069)
-        ->and($booking->unit_price)->toBe(600000);
+        ->and($booking->unit_price)->toBe('33.33');
 });
 
 test('airport drop-off booking lets the customer select the pickup location', function () {
@@ -320,8 +330,8 @@ test('airport drop-off booking lets the customer select the pickup location', fu
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 350000,
-        'return_price' => 600000,
+        'one_way_price' => 19.44,
+        'return_price' => 33.33,
         'is_active' => true,
     ]);
 
@@ -344,7 +354,7 @@ test('airport drop-off booking lets the customer select the pickup location', fu
         ->and($booking->destination)->toBe('Ngurah Rai International Airport (DPS)')
         ->and($booking->destination_area)->toBe('Ngurah Rai International Airport (DPS)')
         ->and($booking->airport_transfer_id)->toBe($transfer->id)
-        ->and($booking->unit_price)->toBe(350000);
+        ->and($booking->unit_price)->toBe('19.44');
 });
 
 test('route price is looked up by the selected Google Place ID in airport transfers', function () {
@@ -358,8 +368,8 @@ test('route price is looked up by the selected Google Place ID in airport transf
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 450000,
-        'return_price' => 550000,
+        'one_way_price' => 25.00,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 
@@ -385,8 +395,8 @@ test('route price is looked up by the selected Google Place ID in airport transf
         ->assertOk()
         ->assertJsonPath('matched', true)
         ->assertJsonPath('airport_transfer_id', $transfer->id)
-        ->assertJsonPath('one_way_price', 450000)
-        ->assertJsonPath('return_price', 550000);
+        ->assertJsonPath('one_way_price', '25.00')
+        ->assertJsonPath('return_price', '30.55');
 
     config(['services.google_maps.api_key' => 'test-key']);
     Http::preventStrayRequests();
@@ -434,8 +444,8 @@ test('route price resolves a hotel place ID to its full address and matches the 
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 450000,
-        'return_price' => 550000,
+        'one_way_price' => 25.00,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 
@@ -446,8 +456,8 @@ test('route price resolves a hotel place ID to its full address and matches the 
         ->assertOk()
         ->assertJsonPath('matched', true)
         ->assertJsonPath('airport_transfer_id', $transfer->id)
-        ->assertJsonPath('one_way_price', 450000)
-        ->assertJsonPath('return_price', 550000);
+        ->assertJsonPath('one_way_price', '25.00')
+        ->assertJsonPath('return_price', '30.55');
 });
 
 test('transfer booking rechecks the full Google address against the configured area', function () {
@@ -474,8 +484,8 @@ test('transfer booking rechecks the full Google address against the configured a
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 450000,
-        'return_price' => 550000,
+        'one_way_price' => 25.00,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 
@@ -496,7 +506,7 @@ test('transfer booking rechecks the full Google address against the configured a
         'airport_transfer_id' => $transfer->id,
         'destination' => 'Seminyak Guesthouse',
         'destination_place_id' => 'seminyak-hotel-place',
-        'unit_price' => 450000,
+        'unit_price' => '25.00',
     ]);
 });
 
@@ -512,8 +522,8 @@ test('transfer booking cannot use a route configured for a different transfer ty
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 600000,
-        'return_price' => 1000000,
+        'one_way_price' => 33.33,
+        'return_price' => 55.55,
         'is_active' => true,
     ]);
 
@@ -561,8 +571,8 @@ test('transfer products cannot be submitted through the order checkout endpoint'
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
         'max_luggage' => 2,
-        'one_way_price' => 350000,
-        'return_price' => 550000,
+        'one_way_price' => 19.44,
+        'return_price' => 30.55,
         'is_active' => true,
     ]);
 

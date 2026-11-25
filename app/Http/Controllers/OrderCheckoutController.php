@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Services\BookableProductCatalog;
+use App\Services\CurrencyConverter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,8 +13,13 @@ use Illuminate\Support\Str;
 
 class OrderCheckoutController extends Controller
 {
-    public function store(Request $request, string $type, string $slug, BookableProductCatalog $catalog): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        string $type,
+        string $slug,
+        BookableProductCatalog $catalog,
+        CurrencyConverter $currencyConverter,
+    ): RedirectResponse {
         abort_unless(in_array($type, ['tour-activity', 'daytrip'], true), 404);
 
         $product = $catalog->findActive($type, $slug);
@@ -29,9 +35,13 @@ class OrderCheckoutController extends Controller
         ]);
 
         $unitPrice = $catalog->price($product);
+        $unitPriceInCents = $currencyConverter->toMinorUnits($unitPrice);
         $quantity = $type === 'transfer' ? 1 : (int) $validated['participants'];
-        $totalAmount = $unitPrice * $quantity;
-        $depositAmount = (int) round($totalAmount * Order::DEPOSIT_PERCENT / 100);
+        $totalAmountInCents = $unitPriceInCents * $quantity;
+        $depositAmountInCents = intdiv(
+            ($totalAmountInCents * Order::DEPOSIT_PERCENT) + 50,
+            100,
+        );
 
         $order = DB::transaction(fn (): Order => Order::query()->create([
             'order_number' => 'BT-'.now()->format('ymd').'-'.Str::upper(Str::random(8)),
@@ -41,9 +51,9 @@ class OrderCheckoutController extends Controller
             'service_date' => $validated['service_date'],
             'participants' => (int) $validated['participants'],
             'quantity' => $quantity,
-            'unit_price' => $unitPrice,
-            'total_amount' => $totalAmount,
-            'deposit_amount' => $depositAmount,
+            'unit_price' => $currencyConverter->fromMinorUnits($unitPriceInCents),
+            'total_amount' => $currencyConverter->fromMinorUnits($totalAmountInCents),
+            'deposit_amount' => $currencyConverter->fromMinorUnits($depositAmountInCents),
             'payment_option' => $validated['payment_option'],
             'customer_name' => $validated['customer_name'],
             'customer_email' => $validated['customer_email'] ?? null,
@@ -56,7 +66,7 @@ class OrderCheckoutController extends Controller
             ->with('order_confirmation_number', $order->order_number);
     }
 
-    public function confirmation(Request $request): View|RedirectResponse
+    public function confirmation(Request $request, CurrencyConverter $currencyConverter): View|RedirectResponse
     {
         $orderNumber = $request->session()->get('order_confirmation_number');
 
@@ -67,9 +77,12 @@ class OrderCheckoutController extends Controller
         $order = Order::query()
             ->where('order_number', $orderNumber)
             ->firstOrFail();
+        $currencyRates = $currencyConverter->rates();
 
         return view('orders.confirmation', [
             'order' => $order,
+            'currencyRates' => $currencyRates,
+            'usdIdrRate' => $currencyRates['IDR'],
         ]);
     }
 }

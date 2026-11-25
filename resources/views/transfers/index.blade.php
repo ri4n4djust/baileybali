@@ -32,15 +32,17 @@
             <section class="min-w-0 overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
                 <div class="border-b border-stone-200 px-5 py-5 sm:px-6">
                     <h2 class="text-xl font-black">Transfer information</h2>
-                    <p class="mt-1 text-sm text-slate-500">Vehicle details are for reference only. Select the service and route in the booking form.</p>
+                    <p class="mt-1 text-sm text-slate-500">Vehicle and fare details are for reference only. Select your route in the booking form to confirm the applicable fare.</p>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[560px] text-left text-sm">
+                    <table class="w-full min-w-[760px] text-left text-sm">
                         <thead class="bg-stone-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr>
                                 <th scope="col" class="px-4 py-3">Service</th>
                                 <th scope="col" class="px-4 py-3">Vehicle information</th>
                                 <th scope="col" class="px-4 py-3">Capacity</th>
+                                <th scope="col" class="px-4 py-3">One-way price</th>
+                                <th scope="col" class="px-4 py-3">Return price</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-stone-100">
@@ -55,16 +57,32 @@
                                         <span class="mt-1 block text-xs">{{ $transfer['max_luggage'] }} luggage bags</span>
                                     </td>
                                     <td class="px-4 py-4 text-slate-600">{{ $transfer['max_passengers'] }} passengers</td>
+                                    <td class="whitespace-nowrap px-4 py-4 text-slate-600">
+                                        <x-price :amount="$transfer['one_way_price']" :rate="$usdIdrRate" />
+                                        <span class="mt-1 block text-xs">per vehicle</span>
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-4 text-slate-600">
+                                        <x-price :amount="$transfer['return_price']" :rate="$usdIdrRate" />
+                                        <span class="mt-1 block text-xs">per vehicle</span>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="px-5 py-8 text-center text-sm text-slate-500">
+                                    <td colspan="5" class="px-5 py-8 text-center text-sm text-slate-500">
                                         Vehicle details will be confirmed by our team after you submit a request.
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
+                </div>
+                <div class="border-t border-stone-200 px-5 py-5 sm:px-6">
+                    <h3 class="text-sm font-bold text-slate-900">Remarks / Terms &amp; Conditions</h3>
+                    <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
+                        <li>Fares are per vehicle, not per person, and include the car, driver, gasoline, and parking fees.</li>
+                        <li>Each car accommodates up to 4 passengers with luggage. Groups of more than 4 passengers require a different vehicle type and fare.</li>
+                        <li>A surcharge of <x-price :amount="15" :rate="$usdIdrRate" /> per vehicle applies to pickups after 9:00 pm.</li>
+                    </ul>
                 </div>
             </section>
 
@@ -251,6 +269,10 @@
 
             const updatePricePreview = () => {
                 if (!selectedFare) {
+                    delete pricePreview.dataset.currencyPrice;
+                    delete pricePreview.dataset.priceUsd;
+                    delete pricePreview.dataset.pricePrefix;
+                    delete pricePreview.dataset.priceSuffix;
                     pricePreview.textContent = 'Choose a Google Maps location to check the fare.';
 
                     return;
@@ -260,9 +282,21 @@
                     ? selectedFare.return_price
                     : selectedFare.one_way_price;
 
-                pricePreview.textContent = price !== null && typeof price !== 'undefined'
-                    ? `Selected route fare: IDR ${new Intl.NumberFormat('en-US').format(Number(price))} per vehicle`
-                    : 'No fare is configured for this journey type.';
+                if (price !== null && typeof price !== 'undefined') {
+                    pricePreview.dataset.currencyPrice = '';
+                    pricePreview.dataset.priceUsd = String(price);
+                    pricePreview.dataset.pricePrefix = 'Selected route fare: ';
+                    pricePreview.dataset.priceSuffix = ' per vehicle';
+                    pricePreview.textContent = `${pricePreview.dataset.pricePrefix}${window.BaileyCurrency.format(price)}${pricePreview.dataset.priceSuffix}`;
+
+                    return;
+                }
+
+                delete pricePreview.dataset.currencyPrice;
+                delete pricePreview.dataset.priceUsd;
+                delete pricePreview.dataset.pricePrefix;
+                delete pricePreview.dataset.priceSuffix;
+                pricePreview.textContent = 'No fare is configured for this journey type.';
             };
 
             const clearMatchedFare = (message = '') => {

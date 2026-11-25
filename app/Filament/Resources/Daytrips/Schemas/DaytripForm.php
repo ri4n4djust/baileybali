@@ -55,15 +55,17 @@ class DaytripForm
                         TextInput::make('price')
                             ->label('Regular Price')
                             ->numeric()
+                            ->step(0.01)
                             ->minValue(0)
-                            ->prefix('IDR')
+                            ->prefix('USD')
                             ->required(),
                         TextInput::make('discount_price')
                             ->label('Discounted Price')
                             ->numeric()
+                            ->step(0.01)
                             ->minValue(0)
-                            ->maxValue(fn (Get $get): ?int => filled($get('price')) ? (int) $get('price') : null)
-                            ->prefix('IDR'),
+                            ->maxValue(fn (Get $get): ?float => filled($get('price')) ? (float) $get('price') : null)
+                            ->prefix('USD'),
                         RichEditor::make('description')
                             ->label('Package Description')
                             ->columnSpanFull(),

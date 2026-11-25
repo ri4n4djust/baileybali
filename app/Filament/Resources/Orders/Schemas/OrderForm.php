@@ -44,17 +44,17 @@ class OrderForm
                             ->dehydrated(false),
                         TextInput::make('unit_price')
                             ->label('Unit Price')
-                            ->prefix('IDR')
+                            ->prefix('USD')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('total_amount')
                             ->label('Total')
-                            ->prefix('IDR')
+                            ->prefix('USD')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('deposit_amount')
                             ->label('30% Deposit Amount')
-                            ->prefix('IDR')
+                            ->prefix('USD')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('payment_option')

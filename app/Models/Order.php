@@ -65,9 +65,9 @@ class Order extends Model
             'service_date' => 'date',
             'participants' => 'integer',
             'quantity' => 'integer',
-            'unit_price' => 'integer',
-            'total_amount' => 'integer',
-            'deposit_amount' => 'integer',
+            'unit_price' => 'decimal:2',
+            'total_amount' => 'decimal:2',
+            'deposit_amount' => 'decimal:2',
         ];
     }
 }

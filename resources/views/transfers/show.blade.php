@@ -24,12 +24,12 @@
                 <div class="mt-6 grid gap-3 sm:grid-cols-2">
                     <div class="rounded-2xl bg-white p-4 shadow-sm">
                         <p class="text-xs font-bold uppercase tracking-wide text-slate-500">One-way</p>
-                        <p class="mt-1 text-xl font-black text-emerald-900">IDR {{ number_format($product['one_way_price'], 0, '.', ',') }}</p>
+                        <p class="mt-1 text-xl font-black text-emerald-900"><x-price :amount="$product['one_way_price']" /></p>
                         <span class="text-xs text-slate-500">per vehicle</span>
                     </div>
                     <div class="rounded-2xl bg-white p-4 shadow-sm">
                         <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Return</p>
-                        <p class="mt-1 text-xl font-black text-emerald-900">IDR {{ number_format($product['return_price'], 0, '.', ',') }}</p>
+                        <p class="mt-1 text-xl font-black text-emerald-900"><x-price :amount="$product['return_price']" /></p>
                         <span class="text-xs text-slate-500">per vehicle</span>
                     </div>
                 </div>
@@ -94,11 +94,11 @@
                     <p class="mb-2 text-sm font-semibold">Journey type</p>
                     <label class="flex cursor-pointer gap-3 rounded-xl border border-stone-300 p-4 transition has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50">
                         <input type="radio" name="journey_type" value="one_way" @checked(old('journey_type', 'one_way') === 'one_way') required class="mt-1 accent-emerald-800">
-                        <span><strong class="block text-sm">One way</strong><span class="mt-1 block text-xs text-slate-500">IDR {{ number_format($product['one_way_price'], 0, '.', ',') }} per vehicle</span></span>
+                        <span><strong class="block text-sm">One way</strong><span class="mt-1 block text-xs text-slate-500"><x-price :amount="$product['one_way_price']" /> per vehicle</span></span>
                     </label>
                     <label class="mt-2 flex cursor-pointer gap-3 rounded-xl border border-stone-300 p-4 transition has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50">
                         <input type="radio" name="journey_type" value="return" @checked(old('journey_type') === 'return') required class="mt-1 accent-emerald-800">
-                        <span><strong class="block text-sm">Return</strong><span class="mt-1 block text-xs text-slate-500">IDR {{ number_format($product['return_price'], 0, '.', ',') }} per vehicle</span></span>
+                        <span><strong class="block text-sm">Return</strong><span class="mt-1 block text-xs text-slate-500"><x-price :amount="$product['return_price']" /> per vehicle</span></span>
                     </label>
                     @error('journey_type')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                 </div>

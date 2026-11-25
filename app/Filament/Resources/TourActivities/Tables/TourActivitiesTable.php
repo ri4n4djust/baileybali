@@ -36,11 +36,11 @@ class TourActivitiesTable
                     ->toggleable(),
                 TextColumn::make('price')
                     ->label('Price')
-                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->money('USD', locale: 'en', decimalPlaces: 2)
                     ->sortable(),
                 TextColumn::make('discount_price')
                     ->label('Discounted Price')
-                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->money('USD', locale: 'en', decimalPlaces: 2)
                     ->placeholder('-')
                     ->sortable(),
                 IconColumn::make('is_active')

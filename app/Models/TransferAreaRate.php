@@ -23,8 +23,8 @@ class TransferAreaRate extends Model
     protected function casts(): array
     {
         return [
-            'one_way_price' => 'integer',
-            'return_price' => 'integer',
+            'one_way_price' => 'decimal:2',
+            'return_price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

@@ -32,7 +32,7 @@
                 </div>
                 <div>
                     <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Total</dt>
-                    <dd class="mt-1 font-black">IDR {{ number_format($order->total_amount, 0, '.', ',') }}</dd>
+                    <dd class="mt-1 font-black"><x-price :amount="$order->total_amount" :rate="$usdIdrRate" /></dd>
                 </div>
                 <div>
                     <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Payment option</dt>
@@ -41,7 +41,7 @@
                 @if ($order->payment_option === 'deposit')
                     <div class="sm:col-span-2">
                         <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">30% deposit due</dt>
-                        <dd class="mt-1 text-xl font-black text-emerald-900">IDR {{ number_format($order->deposit_amount, 0, '.', ',') }}</dd>
+                        <dd class="mt-1 text-xl font-black text-emerald-900"><x-price :amount="$order->deposit_amount" :rate="$usdIdrRate" /></dd>
                     </div>
                 @endif
             </dl>

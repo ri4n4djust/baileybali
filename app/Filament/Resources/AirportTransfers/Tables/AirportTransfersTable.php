@@ -52,11 +52,11 @@ class AirportTransfersTable
                     ])->filter()->implode(', ')),
                 TextColumn::make('one_way_price')
                     ->label('One-way Price')
-                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->money('USD', locale: 'en', decimalPlaces: 2)
                     ->sortable(),
                 TextColumn::make('return_price')
                     ->label('Return Price')
-                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->money('USD', locale: 'en', decimalPlaces: 2)
                     ->sortable(),
                 TextColumn::make('vehicle_type')
                     ->label('Vehicle')

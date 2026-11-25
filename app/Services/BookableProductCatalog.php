@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Storage;
 
 class BookableProductCatalog
 {
+    public function __construct(private CurrencyConverter $currencyConverter) {}
+
     public function activeProducts(): Collection
     {
         return collect()
@@ -27,11 +29,6 @@ class BookableProductCatalog
                 ->orderBy('title')
                 ->get()
                 ->map(fn (Daytrip $product): array => $this->present($product, 'daytrip')))
-            ->concat(AirportTransfer::query()
-                ->where('is_active', true)
-                ->orderBy('title')
-                ->get()
-                ->map(fn (AirportTransfer $product): array => $this->present($product, 'transfer')))
             ->values();
     }
 
@@ -65,10 +62,10 @@ class BookableProductCatalog
      *     subtitle: string,
      *     description: string,
      *     image: string|null,
-     *     price: int,
-     *     one_way_price: int|null,
-     *     return_price: int|null,
-     *     regular_price: int,
+     *     price: string,
+     *     one_way_price: string|null,
+     *     return_price: string|null,
+     *     regular_price: string,
      *     has_discount: bool,
      *     unit_label: string,
      *     max_participants: int,
@@ -79,10 +76,12 @@ class BookableProductCatalog
      */
     public function present(TourActivity|Daytrip|AirportTransfer $product, string $type): array
     {
-        $regularPrice = (int) ($product instanceof AirportTransfer ? $product->one_way_price : $product->price);
+        $regularPrice = (string) ($product instanceof AirportTransfer ? $product->one_way_price : $product->price);
         $discountPrice = $product instanceof AirportTransfer ? null : $product->discount_price;
-        $price = filled($discountPrice) && (int) $discountPrice > 0 && (int) $discountPrice < $regularPrice
-            ? (int) $discountPrice
+        $price = filled($discountPrice)
+            && $this->currencyConverter->toMinorUnits($discountPrice) > 0
+            && $this->currencyConverter->toMinorUnits($discountPrice) < $this->currencyConverter->toMinorUnits($regularPrice)
+            ? (string) $discountPrice
             : $regularPrice;
         $description = trim(preg_replace('/\s+/', ' ', strip_tags((string) $product->description)) ?? '');
 
@@ -99,8 +98,8 @@ class BookableProductCatalog
             'description' => $description,
             'image' => filled($product->thumbnail) ? Storage::disk('public')->url($product->thumbnail) : null,
             'price' => $price,
-            'one_way_price' => $product instanceof AirportTransfer ? (int) $product->one_way_price : null,
-            'return_price' => $product instanceof AirportTransfer ? (int) $product->return_price : null,
+            'one_way_price' => $product instanceof AirportTransfer ? (string) $product->one_way_price : null,
+            'return_price' => $product instanceof AirportTransfer ? (string) $product->return_price : null,
             'regular_price' => $regularPrice,
             'has_discount' => $price < $regularPrice,
             'unit_label' => $product instanceof AirportTransfer ? 'per vehicle' : 'per person',
@@ -111,7 +110,7 @@ class BookableProductCatalog
         ];
     }
 
-    public function price(TourActivity|Daytrip|AirportTransfer $product): int
+    public function price(TourActivity|Daytrip|AirportTransfer $product): string
     {
         return $this->present($product, $this->type($product))['price'];
     }

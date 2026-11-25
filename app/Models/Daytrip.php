@@ -30,6 +30,8 @@ class Daytrip extends Model
             'inclusions' => 'array',
             'exclusions' => 'array',
             'gallery' => 'array',
+            'price' => 'decimal:2',
+            'discount_price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

@@ -76,7 +76,7 @@ class AirportTransferBookingForm
                             ->dehydrated(false),
                         TextInput::make('unit_price')
                             ->label('Price per Vehicle')
-                            ->prefix('IDR')
+                            ->prefix('USD')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('flight_number')

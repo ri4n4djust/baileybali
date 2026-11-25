@@ -50,8 +50,8 @@ class AirportTransfer extends Model
             'origin_longitude' => 'decimal:7',
             'destination_latitude' => 'decimal:7',
             'destination_longitude' => 'decimal:7',
-            'one_way_price' => 'integer',
-            'return_price' => 'integer',
+            'one_way_price' => 'decimal:2',
+            'return_price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

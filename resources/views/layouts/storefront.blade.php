@@ -2,7 +2,7 @@
     <!-- When there is no desire, all things are at peace. - Laozi -->
 </div>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-usd-idr-rate="{{ $usdIdrRate }}" data-currency-rates="{{ json_encode($currencyRates) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +20,13 @@
                 <a href="{{ route('catalog.index') }}#produk" class="transition hover:text-emerald-800">Packages</a>
                 <a href="{{ route('transfers.index') }}" class="transition hover:text-emerald-800">Transfers</a>
                 <a href="{{ route('catalog.index') }}#cara-pesan" class="hidden transition hover:text-emerald-800 sm:inline">How to Book</a>
+                <label for="currency-switch" class="sr-only">Display currency</label>
+                <select id="currency-switch" data-currency-switch class="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm font-semibold text-slate-700 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                    <option value="IDR">IDR</option>
+                    <option value="USD">USD</option>
+                    <option value="AUD">AUD</option>
+                    <option value="SGD">SGD</option>
+                </select>
             </nav>
         </div>
     </header>

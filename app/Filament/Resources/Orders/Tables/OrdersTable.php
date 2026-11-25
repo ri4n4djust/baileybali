@@ -35,7 +35,7 @@ class OrdersTable
                     ->numeric(),
                 TextColumn::make('total_amount')
                     ->label('Total')
-                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->money('USD', locale: 'en', decimalPlaces: 2)
                     ->sortable(),
                 TextColumn::make('order_status')
                     ->label('Order Status')

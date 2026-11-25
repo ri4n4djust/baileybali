@@ -14,6 +14,42 @@
                 <h1 class="max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">Bali experiences, made easy to plan.</h1>
                 <p class="mt-6 max-w-2xl text-lg leading-8 text-emerald-100">Choose an activity or day trip, or book an airport pickup, drop-off, or hotel transfer through its own booking form.</p>
                 <a href="#produk" class="mt-8 inline-flex rounded-full bg-amber-300 px-6 py-3 font-bold text-emerald-950 transition hover:bg-amber-200">Browse all packages</a>
+                <div class="mt-8 grid max-w-3xl gap-3 sm:grid-cols-3">
+                    <div class="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-300/15 text-emerald-200">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M8 3v3m8-3v3M5 9h14M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
+                                <path d="m9 15 2 2 4-4" />
+                            </svg>
+                        </span>
+                        <span class="text-sm font-bold leading-snug">Free Cancellation</span>
+                    </div>
+                    <div class="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-300/15 text-amber-200">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 13v-2l2-5h12l3 5v7h-2m-12 0H4a1 1 0 0 1-1-1v-4h17" />
+                                <path d="M7 18h8m-9-5h1m8 0h1" />
+                                <circle cx="7" cy="18" r="2" />
+                                <circle cx="17" cy="18" r="2" />
+                            </svg>
+                        </span>
+                        <span class="text-sm font-bold leading-snug">Pickup Available</span>
+                    </div>
+                    <div class="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-300/15 text-sky-200">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" />
+                                <path d="M9 3v15m6-12v15" />
+                                <path d="M12 8a3 3 0 0 1 3 3c0 2-3 5-3 5s-3-3-3-5a3 3 0 0 1 3-3Z" />
+                                <circle cx="12" cy="11" r="1" />
+                            </svg>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-bold leading-snug">Guided Tour</span>
+                            <span class="mt-0.5 block text-xs leading-snug text-emerald-100">Led by expert local guide</span>
+                        </span>
+                    </div>
+                </div>
             </div>
             <div class="grid grid-cols-2 gap-3 text-center">
                 <div class="rounded-3xl border border-white/15 bg-white/10 p-6 backdrop-blur">
@@ -31,6 +67,59 @@
             </div>
         </div>
     </section>
+
+    @if ($recommendedDestinations->isNotEmpty())
+        <section id="destinasi" class="bg-white">
+            <div class="mx-auto max-w-7xl px-5 py-16 lg:px-8 lg:py-20">
+                <div class="mb-9 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="text-sm font-bold uppercase tracking-[0.2em] text-emerald-800">Where to go</p>
+                        <h2 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Recommended destinations</h2>
+                    </div>
+                    <a href="#produk" class="font-bold text-emerald-800 transition hover:text-emerald-950">Explore all experiences <span aria-hidden="true">&rarr;</span></a>
+                </div>
+
+                <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                    @foreach ($recommendedDestinations as $destination)
+                        <a href="#produk" class="group overflow-hidden rounded-3xl border border-stone-200 bg-stone-50 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+                            <div class="relative h-56 overflow-hidden">
+                                @if ($destination['image'])
+                                    <img src="{{ $destination['image'] }}" alt="{{ $destination['name'] }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
+                                @else
+                                    <div class="grid h-full place-items-center bg-gradient-to-br from-emerald-800 via-teal-700 to-amber-500 text-white">
+                                        <svg class="size-16 opacity-90 transition duration-300 group-hover:-translate-y-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+                                            <path d="m9 12 2 2 4-4" />
+                                        </svg>
+                                    </div>
+                                @endif
+                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+                                @if ($destination['region'])
+                                    <span class="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+                                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                                            <circle cx="12" cy="10" r="2.5" />
+                                        </svg>
+                                        {{ $destination['region'] }}
+                                    </span>
+                                @endif
+                            </div>
+                            <div class="p-5">
+                                <h3 class="text-xl font-black text-slate-900 transition group-hover:text-emerald-800">{{ $destination['name'] }}</h3>
+                                @if ($destination['description'])
+                                    <p class="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{{ $destination['description'] }}</p>
+                                @endif
+                                <span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-800">
+                                    Discover experiences
+                                    <span class="transition group-hover:translate-x-1" aria-hidden="true">&rarr;</span>
+                                </span>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 
     <section id="produk" class="mx-auto max-w-7xl px-5 py-16 lg:px-8 lg:py-20">
         <div class="mb-9 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -66,6 +155,7 @@
                                     @endif
                                 </div>
                                 <h3 class="mt-4 text-xl font-black leading-snug text-slate-900">{{ $product['title'] }}</h3>
+                                <x-rating class="mt-2" />
                                 @if ($product['subtitle'])
                                     <p class="mt-2 text-sm text-slate-500">{{ $product['subtitle'] }}</p>
                                 @endif
@@ -79,9 +169,9 @@
                                             <span class="text-xs font-medium text-slate-500">Choose your route to see fares</span>
                                         @else
                                             @if ($product['has_discount'])
-                                                <p class="text-sm text-slate-400 line-through">IDR {{ number_format($product['regular_price'], 0, '.', ',') }}</p>
+                                                <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" class="text-sm text-slate-400 line-through" />
                                             @endif
-                                            <p class="text-lg font-black text-emerald-900">IDR {{ number_format($product['price'], 0, '.', ',') }} <span class="text-xs font-medium text-slate-500">{{ $product['unit_label'] }}</span></p>
+                                            <p class="text-lg font-black text-emerald-900"><x-price :amount="$product['price']" :rate="$usdIdrRate" /> <span class="text-xs font-medium text-slate-500">{{ $product['unit_label'] }}</span></p>
                                         @endif
                                     </div>
                                     <span class="font-bold text-emerald-800 transition group-hover:translate-x-1">View details &rarr;</span>

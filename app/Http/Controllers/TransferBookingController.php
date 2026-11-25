@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AirportTransfer;
 use App\Models\AirportTransferBooking;
+use App\Services\CurrencyConverter;
 use App\Services\GooglePlaces;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -240,7 +241,7 @@ class TransferBookingController extends Controller
         ]);
     }
 
-    public function confirmation(Request $request): View|RedirectResponse
+    public function confirmation(Request $request, CurrencyConverter $currencyConverter): View|RedirectResponse
     {
         $bookingNumber = $request->session()->get('transfer_booking_confirmation_number');
 
@@ -251,9 +252,12 @@ class TransferBookingController extends Controller
         $booking = AirportTransferBooking::query()
             ->where('booking_number', $bookingNumber)
             ->firstOrFail();
+        $currencyRates = $currencyConverter->rates();
 
         return view('transfers.confirmation', [
             'booking' => $booking,
+            'currencyRates' => $currencyRates,
+            'usdIdrRate' => $currencyRates['IDR'],
         ]);
     }
 

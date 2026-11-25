@@ -32,11 +32,11 @@ class TransferAreaRatesTable
                     ->sortable(),
                 TextColumn::make('one_way_price')
                     ->label('One-way Price')
-                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->money('USD', locale: 'en', decimalPlaces: 2)
                     ->sortable(),
                 TextColumn::make('return_price')
                     ->label('Return Price')
-                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->money('USD', locale: 'en', decimalPlaces: 2)
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Active')
