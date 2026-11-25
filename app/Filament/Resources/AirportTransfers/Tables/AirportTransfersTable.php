@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Filament\Resources\AirportTransfers\Tables;
+
+use App\Models\AirportTransfer;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+
+class AirportTransfersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                ImageColumn::make('thumbnail')
+                    ->label('Image')
+                    ->disk('public')
+                    ->visibility('public')
+                    ->square(),
+                TextColumn::make('title')
+                    ->label('Service Name')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('transfer_type')
+                    ->label('Transfer Type')
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        AirportTransfer::TYPE_AIRPORT_PICKUP => 'Airport Pickup',
+                        AirportTransfer::TYPE_AIRPORT_DROPOFF => 'Airport Drop-off',
+                        AirportTransfer::TYPE_HOTEL_TO_HOTEL => 'Hotel to Hotel',
+                        default => 'Unknown',
+                    }),
+                TextColumn::make('origin')
+                    ->label('Origin Location')
+                    ->searchable()
+                    ->description(fn (AirportTransfer $record): string => collect([
+                        $record->origin_latitude,
+                        $record->origin_longitude,
+                    ])->filter()->implode(', ')),
+                TextColumn::make('destination_area')
+                    ->label('Destination Location')
+                    ->searchable()
+                    ->description(fn (AirportTransfer $record): string => collect([
+                        $record->destination_latitude,
+                        $record->destination_longitude,
+                    ])->filter()->implode(', ')),
+                TextColumn::make('one_way_price')
+                    ->label('One-way Price')
+                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->sortable(),
+                TextColumn::make('return_price')
+                    ->label('Return Price')
+                    ->money('IDR', locale: 'en', decimalPlaces: 0)
+                    ->sortable(),
+                TextColumn::make('vehicle_type')
+                    ->label('Vehicle')
+                    ->toggleable(),
+                TextColumn::make('max_passengers')
+                    ->label('Capacity')
+                    ->suffix(' passengers')
+                    ->sortable(),
+                IconColumn::make('is_active')
+                    ->label('Active')
+                    ->boolean(),
+            ])
+            ->filters([
+                SelectFilter::make('transfer_type')
+                    ->label('Transfer Type')
+                    ->options([
+                        AirportTransfer::TYPE_AIRPORT_PICKUP => 'Airport Pickup',
+                        AirportTransfer::TYPE_AIRPORT_DROPOFF => 'Airport Drop-off',
+                        AirportTransfer::TYPE_HOTEL_TO_HOTEL => 'Hotel to Hotel',
+                    ]),
+                TernaryFilter::make('is_active')
+                    ->label('Status')
+                    ->placeholder('All statuses')
+                    ->trueLabel('Active')
+                    ->falseLabel('Inactive'),
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+}

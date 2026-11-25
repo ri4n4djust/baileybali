@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Filament\Resources\Destinations\Schemas;
+
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
+use Rankbeam\Seo\Filament\Forms\SEOFields;
+use Rankbeam\Seo\Filament\Forms\SEOSchemaFields;
+
+class DestinationForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Destination Details')
+                    ->schema([
+                        TextInput::make('name')
+                            ->label('Destination Name')
+                            ->required()
+                            ->maxLength(255)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state): void {
+                                if (($get('slug') ?? '') !== Str::slug($old)) {
+                                    return;
+                                }
+
+                                $set('slug', Str::slug($state ?? ''));
+                            }),
+                        TextInput::make('slug')
+                            ->label('Slug')
+                            ->required()
+                            ->maxLength(255)
+                            ->alphaDash()
+                            ->unique(ignoreRecord: true),
+                        TextInput::make('region')
+                            ->label('Region')
+                            ->placeholder('e.g. Ubud, Badung, Nusa Penida')
+                            ->maxLength(255),
+                        Textarea::make('short_description')
+                            ->label('Short Description')
+                            ->rows(3)
+                            ->columnSpanFull(),
+                        RichEditor::make('description')
+                            ->label('Description')
+                            ->columnSpanFull(),
+                        Toggle::make('is_featured')
+                            ->label('Featured Destination')
+                            ->default(false),
+                        Toggle::make('is_active')
+                            ->label('Active')
+                            ->default(true),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+                Section::make('Images')
+                    ->schema([
+                        FileUpload::make('thumbnail')
+                            ->label('Thumbnail')
+                            ->image()
+                            ->imageEditor()
+                            ->disk('public')
+                            ->directory('destinations/thumbnails')
+                            ->visibility('public')
+                            ->maxSize(4096),
+                        FileUpload::make('gallery')
+                            ->label('Gallery')
+                            ->image()
+                            ->multiple()
+                            ->reorderable()
+                            ->disk('public')
+                            ->directory('destinations/gallery')
+                            ->visibility('public')
+                            ->maxFiles(20)
+                            ->maxSize(4096),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+                SEOFields::make(),
+                SEOSchemaFields::make(),
+            ]);
+    }
+}

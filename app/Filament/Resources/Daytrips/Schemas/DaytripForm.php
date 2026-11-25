@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Filament\Resources\Daytrips\Schemas;
+
+use App\Models\Destination;
+use App\Models\TourActivity;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\MorphToSelect;
+use Filament\Forms\Components\MorphToSelect\Type;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
+use Rankbeam\Seo\Filament\Forms\SEOFields;
+use Rankbeam\Seo\Filament\Forms\SEOSchemaFields;
+
+class DaytripForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Package Details')
+                    ->description('Set the day trip details and pricing.')
+                    ->schema([
+                        TextInput::make('title')
+                            ->label('Package Name')
+                            ->required()
+                            ->maxLength(255)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state): void {
+                                if (($get('slug') ?? '') !== Str::slug($old)) {
+                                    return;
+                                }
+
+                                $set('slug', Str::slug($state ?? ''));
+                            }),
+                        TextInput::make('slug')
+                            ->label('Slug')
+                            ->required()
+                            ->maxLength(255)
+                            ->alphaDash()
+                            ->unique(ignoreRecord: true),
+                        TextInput::make('duration')
+                            ->label('Duration')
+                            ->placeholder('e.g. 1 day')
+                            ->maxLength(255),
+                        TextInput::make('price')
+                            ->label('Regular Price')
+                            ->numeric()
+                            ->minValue(0)
+                            ->prefix('IDR')
+                            ->required(),
+                        TextInput::make('discount_price')
+                            ->label('Discounted Price')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(fn (Get $get): ?int => filled($get('price')) ? (int) $get('price') : null)
+                            ->prefix('IDR'),
+                        RichEditor::make('description')
+                            ->label('Package Description')
+                            ->columnSpanFull(),
+                        TagsInput::make('inclusions')
+                            ->label('Included')
+                            ->placeholder('Add an inclusion or service')
+                            ->reorderable(),
+                        TagsInput::make('exclusions')
+                            ->label('Not Included')
+                            ->placeholder('Add an excluded cost or service')
+                            ->reorderable(),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+                Section::make('Destinations and Activities')
+                    ->description('Add destinations and tour activities in the order they appear in the itinerary.')
+                    ->schema([
+                        Repeater::make('items')
+                            ->label('Itinerary')
+                            ->relationship()
+                            ->schema([
+                                MorphToSelect::make('itemable')
+                                    ->label('Destination or Activity')
+                                    ->types([
+                                        Type::make(Destination::class)
+                                            ->label('Destination')
+                                            ->titleAttribute('name'),
+                                        Type::make(TourActivity::class)
+                                            ->label('Tour Activity')
+                                            ->titleAttribute('title'),
+                                    ])
+                                    ->searchable()
+                                    ->preload()
+                                    ->required()
+                                    ->columnSpanFull(),
+                                TextInput::make('time')
+                                    ->label('Time / Day')
+                                    ->placeholder('e.g. 08:00 or Day 1')
+                                    ->maxLength(255),
+                                Textarea::make('notes')
+                                    ->label('Notes')
+                                    ->rows(2),
+                            ])
+                            ->columns(2)
+                            ->addActionLabel('Add destination or activity')
+                            ->minItems(1)
+                            ->orderColumn('sort_order')
+                            ->reorderable()
+                            ->collapsible()
+                            ->columnSpanFull(),
+                    ])
+                    ->columnSpanFull(),
+                Section::make('Images')
+                    ->schema([
+                        FileUpload::make('thumbnail')
+                            ->label('Thumbnail')
+                            ->image()
+                            ->imageEditor()
+                            ->disk('public')
+                            ->directory('daytrips/thumbnails')
+                            ->visibility('public')
+                            ->maxSize(4096),
+                        FileUpload::make('gallery')
+                            ->label('Gallery')
+                            ->image()
+                            ->multiple()
+                            ->reorderable()
+                            ->disk('public')
+                            ->directory('daytrips/gallery')
+                            ->visibility('public')
+                            ->maxFiles(20)
+                            ->maxSize(4096),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+                Toggle::make('is_active')
+                    ->label('Active')
+                    ->default(true),
+                SEOFields::make(),
+                SEOSchemaFields::make(),
+            ]);
+    }
+}

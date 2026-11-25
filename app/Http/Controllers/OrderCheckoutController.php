@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Services\BookableProductCatalog;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class OrderCheckoutController extends Controller
+{
+    public function store(Request $request, string $type, string $slug, BookableProductCatalog $catalog): RedirectResponse
+    {
+        abort_unless(in_array($type, ['tour-activity', 'daytrip'], true), 404);
+
+        $product = $catalog->findActive($type, $slug);
+
+        $validated = $request->validate([
+            'customer_name' => ['required', 'string', 'max:255'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'customer_phone' => ['required', 'string', 'max:40'],
+            'service_date' => ['required', 'date', 'after_or_equal:today'],
+            'participants' => ['required', 'integer', 'min:1', 'max:'.$catalog->present($product, $type)['max_participants']],
+            'payment_option' => ['required', 'in:deposit,pay_later'],
+            'customer_note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $unitPrice = $catalog->price($product);
+        $quantity = $type === 'transfer' ? 1 : (int) $validated['participants'];
+        $totalAmount = $unitPrice * $quantity;
+        $depositAmount = (int) round($totalAmount * Order::DEPOSIT_PERCENT / 100);
+
+        $order = DB::transaction(fn (): Order => Order::query()->create([
+            'order_number' => 'BT-'.now()->format('ymd').'-'.Str::upper(Str::random(8)),
+            'product_type' => $type,
+            'product_id' => $product->getKey(),
+            'product_name' => $product->title,
+            'service_date' => $validated['service_date'],
+            'participants' => (int) $validated['participants'],
+            'quantity' => $quantity,
+            'unit_price' => $unitPrice,
+            'total_amount' => $totalAmount,
+            'deposit_amount' => $depositAmount,
+            'payment_option' => $validated['payment_option'],
+            'customer_name' => $validated['customer_name'],
+            'customer_email' => $validated['customer_email'] ?? null,
+            'customer_phone' => $validated['customer_phone'],
+            'customer_note' => $validated['customer_note'] ?? null,
+        ]));
+
+        return redirect()
+            ->route('orders.confirmation')
+            ->with('order_confirmation_number', $order->order_number);
+    }
+
+    public function confirmation(Request $request): View|RedirectResponse
+    {
+        $orderNumber = $request->session()->get('order_confirmation_number');
+
+        if (! is_string($orderNumber) || $orderNumber === '') {
+            return redirect()->route('catalog.index');
+        }
+
+        $order = Order::query()
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
+
+        return view('orders.confirmation', [
+            'order' => $order,
+        ]);
+    }
+}
