@@ -149,6 +149,116 @@ test('checkout snapshots the product price and calculates a 30 percent deposit s
         ->assertSee('60,000');
 });
 
+test('availability submits directly to checkout with the selected date and discounted total', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Culture Daytrip',
+        'slug' => 'ubud-culture-daytrip',
+        'price' => 13.88,
+        'discount_price' => 5.55,
+        'is_active' => true,
+    ]);
+    $date = now()->addDay()->toDateString();
+    $selection = ['type' => 'daytrip', 'slug' => $daytrip->slug, 'service_date' => $date, 'participants' => 2];
+
+    $this->get(route('products.show', $selection + ['check_availability' => 1]))
+        ->assertOk()
+        ->assertSee('action="'.route('orders.create', ['type' => 'daytrip', 'slug' => $daytrip->slug]).'"', false)
+        ->assertDontSee('Continue to checkout')
+        ->assertDontSee('name="customer_name"', false);
+
+    $this->get(route('orders.create', $selection))
+        ->assertOk()
+        ->assertSee('Checkout')
+        ->assertSee('data-price-usd="11.10"', false)
+        ->assertSee('name="customer_name"', false)
+        ->assertSee('name="service_date" value="'.$date.'"', false)
+        ->assertSee('name="participants" value="2"', false);
+});
+
+test('availability and checkout reject invalid dates and traveler counts', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Culture Daytrip',
+        'slug' => 'ubud-culture-daytrip',
+        'price' => 13.88,
+        'is_active' => true,
+    ]);
+    $selection = [
+        'type' => 'daytrip',
+        'slug' => $daytrip->slug,
+        'service_date' => now()->subDay()->toDateString(),
+        'participants' => 31,
+    ];
+
+    $this->from(route('products.show', ['type' => 'daytrip', 'slug' => $daytrip->slug]))
+        ->get(route('products.show', $selection + ['check_availability' => 1]))
+        ->assertSessionHasErrors(['service_date', 'participants']);
+
+    $this->from(route('products.show', ['type' => 'daytrip', 'slug' => $daytrip->slug]))
+        ->get(route('orders.create', $selection))
+        ->assertSessionHasErrors(['service_date', 'participants']);
+
+    $this->assertDatabaseCount('orders', 0);
+});
+
+test('product price details reflect the selected number of travelers', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Culture Daytrip',
+        'slug' => 'ubud-culture-daytrip',
+        'price' => 13.88,
+        'discount_price' => 5.55,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('products.show', [
+        'type' => 'daytrip',
+        'slug' => $daytrip->slug,
+        'participants' => 2,
+    ]))
+        ->assertOk()
+        ->assertSee('data-price-usd="11.10"', false)
+        ->assertSee('data-price-usd="27.76"', false)
+        ->assertSee('Original price per traveler')
+        ->assertSee('Discounted price per traveler')
+        ->assertSee('Original total')
+        ->assertSee('data-booking-traveler-count>2</span>', false)
+        ->assertSee('Total price');
+});
+
+test('product price details do not show a discount when the product has no discount', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Culture Daytrip',
+        'slug' => 'ubud-culture-daytrip',
+        'price' => 13.88,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('products.show', [
+        'type' => 'daytrip',
+        'slug' => $daytrip->slug,
+        'participants' => 2,
+    ]))
+        ->assertOk()
+        ->assertSee('data-price-usd="27.76"', false)
+        ->assertDontSee('Original total')
+        ->assertDontSee('Discounted price per traveler');
+});
+
+test('checkout rejects an inactive product', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Inactive Daytrip',
+        'slug' => 'inactive-daytrip',
+        'price' => 13.88,
+        'is_active' => false,
+    ]);
+
+    $this->get(route('orders.create', [
+        'type' => 'daytrip',
+        'slug' => $daytrip->slug,
+        'service_date' => now()->addDay()->toDateString(),
+        'participants' => 1,
+    ]))->assertNotFound();
+});
+
 test('transfer booking requires at least one passenger', function () {
     $transfer = AirportTransfer::query()->create([
         'title' => 'Airport to Ubud',

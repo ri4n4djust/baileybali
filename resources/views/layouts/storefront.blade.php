@@ -11,13 +11,16 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-stone-50 text-slate-900 antialiased">
-    <header class="border-b border-stone-200 bg-white">
+    <header
+        data-mobile-auto-hide-header
+        class="sticky top-0 z-50 border-b border-stone-200 bg-white transition-transform duration-300 ease-in-out motion-reduce:transition-none md:static md:z-auto md:transform-none"
+    >
         <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
             <a href="{{ route('catalog.index') }}" class="text-xl font-black tracking-tight text-emerald-950">
                 {{ config('app.name', 'Bali Trip') }}
             </a>
             <nav class="flex items-center gap-5 text-sm font-semibold text-slate-600">
-                <a href="{{ route('catalog.index') }}#produk" class="transition hover:text-emerald-800">Packages</a>
+                <a href="{{ route('catalog.all') }}" class="transition hover:text-emerald-800">Packages</a>
                 <a href="{{ route('transfers.index') }}" class="transition hover:text-emerald-800">Transfers</a>
                 <a href="{{ route('catalog.index') }}#cara-pesan" class="hidden transition hover:text-emerald-800 sm:inline">How to Book</a>
                 <label for="currency-switch" class="sr-only">Display currency</label>

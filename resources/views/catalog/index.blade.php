@@ -13,7 +13,20 @@
                 <p class="mb-5 text-sm font-bold uppercase tracking-[0.25em] text-emerald-300">Explore Bali your way</p>
                 <h1 class="max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">Bali experiences, made easy to plan.</h1>
                 <p class="mt-6 max-w-2xl text-lg leading-8 text-emerald-100">Choose an activity or day trip, or book an airport pickup, drop-off, or hotel transfer through its own booking form.</p>
-                <a href="#produk" class="mt-8 inline-flex rounded-full bg-amber-300 px-6 py-3 font-bold text-emerald-950 transition hover:bg-amber-200">Browse all packages</a>
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <button
+                        type="button"
+                        data-open-catalog-search
+                        class="inline-flex items-center gap-2 rounded-full bg-amber-300 px-6 py-3 font-bold text-emerald-950 transition hover:bg-amber-200"
+                    >
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m16 16 4 4" />
+                        </svg>
+                        Search experiences
+                    </button>
+                    <a href="{{ route('catalog.all') }}" class="inline-flex rounded-full border border-white/30 px-6 py-3 font-bold text-white transition hover:bg-white/10">Browse all packages</a>
+                </div>
                 <div class="mt-8 grid max-w-3xl gap-3 sm:grid-cols-3">
                     <div class="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
                         <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-300/15 text-emerald-200">
@@ -76,12 +89,12 @@
                         <p class="text-sm font-bold uppercase tracking-[0.2em] text-emerald-800">Where to go</p>
                         <h2 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Recommended destinations</h2>
                     </div>
-                    <a href="#produk" class="font-bold text-emerald-800 transition hover:text-emerald-950">Explore all experiences <span aria-hidden="true">&rarr;</span></a>
+                    <a href="{{ route('catalog.all') }}" class="font-bold text-emerald-800 transition hover:text-emerald-950">Explore all experiences <span aria-hidden="true">&rarr;</span></a>
                 </div>
 
                 <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ($recommendedDestinations as $destination)
-                        <a href="#produk" class="group overflow-hidden rounded-3xl border border-stone-200 bg-stone-50 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+                        <a href="{{ route('catalog.all', ['q' => $destination['name']]) }}" class="group overflow-hidden rounded-3xl border border-stone-200 bg-stone-50 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
                             <div class="relative h-56 overflow-hidden">
                                 @if ($destination['image'])
                                     <img src="{{ $destination['image'] }}" alt="{{ $destination['name'] }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
@@ -127,61 +140,18 @@
                 <p class="text-sm font-bold uppercase tracking-[0.2em] text-emerald-800">Travel catalog</p>
                 <h2 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Find your next experience</h2>
             </div>
-            <p class="max-w-xl text-slate-600">Activities and day trips have clear prices; transfer fares depend on your route and are booked separately.</p>
+            <a href="{{ route('catalog.all') }}" class="inline-flex items-center gap-2 font-bold text-emerald-800 transition hover:text-emerald-950">
+                View all catalog
+                <span aria-hidden="true">&rarr;</span>
+            </a>
         </div>
 
-        @if ($products->isEmpty())
-            <div class="rounded-3xl border border-dashed border-stone-300 bg-white px-6 py-16 text-center">
-                <p class="text-lg font-bold text-slate-800">Packages are being prepared</p>
-                <p class="mt-2 text-slate-500">Please check back soon for activities, day trips, and transfers.</p>
-            </div>
-        @else
-            <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                @foreach ($products as $product)
-                    <article class="group overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-                        <a href="{{ $product['type'] === 'transfer' ? route('transfers.index') : route('products.show', ['type' => $product['type'], 'slug' => $product['slug']]) }}" class="block">
-                            @if ($product['image'])
-                                <img src="{{ $product['image'] }}" alt="{{ $product['title'] }}" class="h-56 w-full object-cover transition duration-500 group-hover:scale-[1.02]" loading="lazy">
-                            @else
-                                <div class="flex h-56 items-end bg-gradient-to-br from-emerald-800 via-teal-700 to-amber-500 p-6">
-                                    <span class="text-4xl font-black text-white/90">{{ $product['type_label'] }}</span>
-                                </div>
-                            @endif
-                            <div class="p-6">
-                                <div class="flex items-center justify-between gap-3">
-                                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-800">{{ $product['type_label'] }}</span>
-                                    @if ($product['has_discount'])
-                                        <span class="text-xs font-bold text-rose-700">Special offer</span>
-                                    @endif
-                                </div>
-                                <h3 class="mt-4 text-xl font-black leading-snug text-slate-900">{{ $product['title'] }}</h3>
-                                <x-rating class="mt-2" />
-                                @if ($product['subtitle'])
-                                    <p class="mt-2 text-sm text-slate-500">{{ $product['subtitle'] }}</p>
-                                @endif
-                                @if ($product['description'])
-                                    <p class="mt-4 line-clamp-2 text-sm leading-6 text-slate-600">{{ $product['description'] }}</p>
-                                @endif
-                                <div class="mt-6 flex items-end justify-between border-t border-stone-100 pt-5">
-                                    <div>
-                                        @if ($product['type'] === 'transfer')
-                                            <p class="text-lg font-black text-emerald-900">Route-based pricing</p>
-                                            <span class="text-xs font-medium text-slate-500">Choose your route to see fares</span>
-                                        @else
-                                            @if ($product['has_discount'])
-                                                <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" class="text-sm text-slate-400 line-through" />
-                                            @endif
-                                            <p class="text-lg font-black text-emerald-900"><x-price :amount="$product['price']" :rate="$usdIdrRate" /> <span class="text-xs font-medium text-slate-500">{{ $product['unit_label'] }}</span></p>
-                                        @endif
-                                    </div>
-                                    <span class="font-bold text-emerald-800 transition group-hover:translate-x-1">View details &rarr;</span>
-                                </div>
-                            </div>
-                        </a>
-                    </article>
-                @endforeach
-            </div>
-        @endif
+        <x-catalog-product-grid
+            :products="$products"
+            :usd-idr-rate="$usdIdrRate"
+            empty-title="Packages are being prepared"
+            empty-message="Please check back soon for activities, day trips, and transfers."
+        />
     </section>
 
     <section id="cara-pesan" class="bg-amber-50">
@@ -207,4 +177,59 @@
             </div>
         </div>
     </section>
+
+    <dialog data-catalog-search-dialog class="m-auto w-[calc(100%_-_2rem)] max-w-2xl rounded-3xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/70">
+        <div class="p-6 sm:p-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-sm font-bold uppercase tracking-[0.2em] text-emerald-800">Find your experience</p>
+                    <h2 class="mt-2 text-2xl font-black sm:text-3xl">Where and when will you explore?</h2>
+                </div>
+                <button type="button" data-close-catalog-search aria-label="Close search" class="grid size-10 shrink-0 place-items-center rounded-full bg-stone-100 text-slate-600 transition hover:bg-stone-200 hover:text-slate-900">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="m6 6 12 12M18 6 6 18" />
+                    </svg>
+                </button>
+            </div>
+
+            <form action="{{ route('catalog.all') }}" method="GET" class="mt-7 grid gap-4 sm:grid-cols-[1fr_0.75fr_auto] sm:items-end">
+                <div>
+                    <label for="catalog-search-query" class="mb-1.5 block text-sm font-bold">Place or activity</label>
+                    <input
+                        id="catalog-search-query"
+                        name="q"
+                        type="search"
+                        list="catalog-search-suggestions"
+                        maxlength="100"
+                        autocomplete="off"
+                        placeholder="Try Ubud, Nusa Penida, or rafting"
+                        class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
+                    >
+                    <datalist id="catalog-search-suggestions">
+                        @foreach ($searchSuggestions as $suggestion)
+                            <option value="{{ $suggestion }}"></option>
+                        @endforeach
+                    </datalist>
+                    <p class="mt-1.5 text-xs text-slate-500">Popular recommendations are suggested as you type.</p>
+                </div>
+                <div>
+                    <label for="catalog-search-date" class="mb-1.5 block text-sm font-bold">Travel date</label>
+                    <input
+                        id="catalog-search-date"
+                        name="date"
+                        type="date"
+                        min="{{ now()->toDateString() }}"
+                        class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
+                    >
+                </div>
+                <button type="submit" aria-label="Search catalog" class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-900 px-5 font-bold text-white transition hover:bg-emerald-800 sm:w-12 sm:px-0">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m16 16 4 4" />
+                    </svg>
+                    <span class="sm:sr-only">Search</span>
+                </button>
+            </form>
+        </div>
+    </dialog>
 @endsection

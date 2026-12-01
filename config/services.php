@@ -39,4 +39,17 @@ return [
         'api_key' => env('GOOGLE_MAPS_API_KEY'),
     ],
 
+    'booking_alerts' => [
+        'enabled' => env('BOOKING_ALERTS_ENABLED', false),
+        'emails' => [
+            1 => env('BOOKING_ALERT_EMAIL_1'),
+            2 => env('BOOKING_ALERT_EMAIL_2'),
+        ],
+        'telegram_bot_token' => env('BOOKING_ALERT_TELEGRAM_BOT_TOKEN'),
+        'telegram_chat_ids' => [
+            1 => env('BOOKING_ALERT_TELEGRAM_CHAT_ID_1'),
+            2 => env('BOOKING_ALERT_TELEGRAM_CHAT_ID_2'),
+        ],
+    ],
+
 ];

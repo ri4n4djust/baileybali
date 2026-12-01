@@ -12,6 +12,7 @@ class DaytripItem extends Model
         'daytrip_id',
         'itemable_type',
         'itemable_id',
+        'title',
         'sort_order',
         'time',
         'notes',

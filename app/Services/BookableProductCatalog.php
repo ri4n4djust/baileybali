@@ -32,6 +32,28 @@ class BookableProductCatalog
             ->values();
     }
 
+    public function searchActiveProducts(?string $query): Collection
+    {
+        $needle = mb_strtolower(trim($query ?? ''));
+        $products = $this->activeProducts();
+
+        if ($needle === '') {
+            return $products;
+        }
+
+        return $products
+            ->filter(fn (array $product): bool => str_contains(
+                mb_strtolower(implode(' ', [
+                    $product['title'],
+                    $product['subtitle'],
+                    $product['description'],
+                    $product['type_label'],
+                ])),
+                $needle,
+            ))
+            ->values();
+    }
+
     public function findActive(string $type, string $slug): TourActivity|Daytrip|AirportTransfer
     {
         return match ($type) {
@@ -138,23 +160,32 @@ class BookableProductCatalog
     }
 
     /**
-     * @return array<int, array{title: string, time: string|null, notes: string|null}>
+     * @return array<int, array{title: string, time: string|null, notes: string|null, images: array<int, string>}>
      */
     private function daytripItinerary(Daytrip $daytrip): array
     {
         return $daytrip->items
-            ->filter(fn (DaytripItem $item): bool => $item->itemable !== null)
+            ->filter(fn (DaytripItem $item): bool => filled($item->title) || $item->itemable !== null)
             ->map(function (DaytripItem $item): array {
                 $itemable = $item->itemable;
 
                 return [
-                    'title' => match (true) {
+                    'title' => filled($item->title) ? $item->title : match (true) {
                         $itemable instanceof Destination => $itemable->name,
                         $itemable instanceof TourActivity => $itemable->title,
                         default => 'Item itinerary',
                     },
                     'time' => $item->time,
                     'notes' => $item->notes,
+                    'images' => $itemable instanceof Destination || $itemable instanceof TourActivity
+                        ? collect([$itemable->thumbnail])
+                            ->concat($itemable->gallery ?? [])
+                            ->filter(fn (mixed $path): bool => is_string($path) && filled($path))
+                            ->unique()
+                            ->map(fn (string $path): string => Storage::disk('public')->url($path))
+                            ->values()
+                            ->all()
+                        : [],
                 ];
             })
             ->values()

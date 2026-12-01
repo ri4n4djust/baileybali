@@ -80,8 +80,8 @@ class DaytripForm
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
-                Section::make('Destinations and Activities')
-                    ->description('Add destinations and tour activities in the order they appear in the itinerary.')
+                Section::make('Itinerary')
+                    ->description('Add destinations, tour activities, or custom text in the order they appear in the itinerary.')
                     ->schema([
                         Repeater::make('items')
                             ->label('Itinerary')
@@ -99,7 +99,15 @@ class DaytripForm
                                     ])
                                     ->searchable()
                                     ->preload()
-                                    ->required()
+                                    ->required(fn (Get $get): bool => blank($get('title')))
+                                    ->live()
+                                    ->columnSpanFull(),
+                                TextInput::make('title')
+                                    ->label('Custom itinerary title')
+                                    ->helperText('Enter a title for a text-only item, or leave it blank to use the selected destination or activity name.')
+                                    ->required(fn (Get $get): bool => blank($get('itemable_type')) || blank($get('itemable_id')))
+                                    ->maxLength(255)
+                                    ->live(onBlur: true)
                                     ->columnSpanFull(),
                                 TextInput::make('time')
                                     ->label('Time / Day')
@@ -110,7 +118,7 @@ class DaytripForm
                                     ->rows(2),
                             ])
                             ->columns(2)
-                            ->addActionLabel('Add destination or activity')
+                            ->addActionLabel('Add itinerary item')
                             ->minItems(1)
                             ->orderColumn('sort_order')
                             ->reorderable()

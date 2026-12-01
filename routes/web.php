@@ -7,6 +7,7 @@ use App\Http\Controllers\TransferCatalogController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ProductCatalogController::class, 'index'])->name('catalog.index');
+Route::get('/catalog', [ProductCatalogController::class, 'all'])->name('catalog.all');
 Route::get('/transfers', [TransferCatalogController::class, 'index'])->name('transfers.index');
 Route::get('/transfer-places', [TransferBookingController::class, 'searchPlaces'])
     ->middleware('throttle:30,1')
@@ -21,6 +22,7 @@ Route::post('/transfer-bookings', [TransferBookingController::class, 'store'])
 Route::get('/transfer-booking-confirmation', [TransferBookingController::class, 'confirmation'])
     ->name('transfer-booking.confirmation');
 Route::get('/products/{type}/{slug}', [ProductCatalogController::class, 'show'])->name('products.show');
+Route::get('/products/{type}/{slug}/checkout', [OrderCheckoutController::class, 'create'])->name('orders.create');
 Route::post('/products/{type}/{slug}/orders', [OrderCheckoutController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('orders.store');

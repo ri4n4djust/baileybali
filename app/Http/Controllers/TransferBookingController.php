@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AirportTransfer;
 use App\Models\AirportTransferBooking;
+use App\Services\BookingAlertDispatcher;
 use App\Services\CurrencyConverter;
 use App\Services\GooglePlaces;
 use Illuminate\Contracts\View\View;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +25,7 @@ class TransferBookingController extends Controller
 
     private const AIRPORT_LONGITUDE = 115.1675;
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, BookingAlertDispatcher $bookingAlerts): RedirectResponse
     {
         $transferTypeOptions = AirportTransfer::transferTypeOptions();
         $transferType = $request->validate([
@@ -120,7 +122,7 @@ class TransferBookingController extends Controller
         $destinationLatitude = $destinationPlace['latitude'] ?? ($needsDestinationPlace ? $transfer->destination_latitude : self::AIRPORT_LATITUDE);
         $destinationLongitude = $destinationPlace['longitude'] ?? ($needsDestinationPlace ? $transfer->destination_longitude : self::AIRPORT_LONGITUDE);
 
-        $booking = AirportTransferBooking::query()->create([
+        $bookingData = [
             'booking_number' => 'TR-'.now()->format('ymd').'-'.Str::upper(Str::random(8)),
             'airport_transfer_id' => $transfer->getKey(),
             'transfer_area_rate_id' => null,
@@ -149,7 +151,14 @@ class TransferBookingController extends Controller
             'customer_email' => $validated['customer_email'] ?? null,
             'customer_phone' => $validated['customer_phone'],
             'customer_note' => $validated['customer_note'] ?? null,
-        ]);
+        ];
+
+        $booking = DB::transaction(function () use ($bookingData, $bookingAlerts): AirportTransferBooking {
+            $booking = AirportTransferBooking::query()->create($bookingData);
+            $bookingAlerts->dispatch('Transfer', $booking->booking_number);
+
+            return $booking;
+        });
 
         return redirect()
             ->route('transfer-booking.confirmation')

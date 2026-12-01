@@ -8,7 +8,7 @@
 
 @section('content')
     <div class="mx-auto max-w-7xl px-5 py-8 lg:px-8">
-        <a href="{{ route('catalog.index') }}" class="text-sm font-bold text-emerald-800 hover:text-emerald-950">&larr; Back to catalog</a>
+        <a href="{{ route('catalog.all') }}" class="text-sm font-bold text-emerald-800 hover:text-emerald-950">&larr; Back to catalog</a>
     </div>
 
     <section class="mx-auto grid max-w-7xl gap-10 px-5 pb-12 lg:grid-cols-[1fr_0.8fr] lg:px-8">
@@ -67,7 +67,28 @@
                             @foreach ($product['itinerary'] as $item)
                                 <li class="flex gap-4 rounded-2xl bg-white p-4 shadow-sm">
                                     <span class="min-w-20 text-sm font-bold text-emerald-800">{{ $item['time'] ?: 'Schedule' }}</span>
-                                    <span class="text-sm leading-6 text-slate-700"><strong>{{ $item['title'] }}</strong>@if ($item['notes'])<br>{{ $item['notes'] }}@endif</span>
+                                    <div class="min-w-0 flex-1 text-sm leading-6 text-slate-700">
+                                        <strong>{{ $item['title'] }}</strong>
+                                        @if ($item['notes'])<p class="whitespace-pre-line">{{ $item['notes'] }}</p>@endif
+                                        @if ($item['images'])
+                                            <div data-itinerary-gallery class="mt-3 w-36 max-w-full">
+                                                <div data-itinerary-gallery-track class="flex snap-x snap-mandatory overflow-x-auto rounded-xl">
+                                                    @foreach ($item['images'] as $image)
+                                                        <a href="{{ $image }}" data-itinerary-photo aria-label="View photo {{ $loop->iteration }} of {{ $item['title'] }}" class="w-full shrink-0 snap-start">
+                                                            <img src="{{ $image }}" alt="{{ $item['title'] }} - photo {{ $loop->iteration }}" loading="lazy" class="h-24 w-full object-cover">
+                                                        </a>
+                                                    @endforeach
+                                                </div>
+                                                @if (count($item['images']) > 1)
+                                                    <div class="mt-2 flex items-center justify-between gap-2">
+                                                        <button type="button" data-itinerary-previous hidden aria-label="Previous photo of {{ $item['title'] }}" class="rounded-lg border border-stone-300 px-3 py-1 font-bold hover:bg-stone-100">&larr;</button>
+                                                        <span class="text-xs text-slate-500">Swipe photos</span>
+                                                        <button type="button" data-itinerary-next hidden aria-label="Next photo of {{ $item['title'] }}" class="rounded-lg border border-stone-300 px-3 py-1 font-bold hover:bg-stone-100">&rarr;</button>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
                                 </li>
                             @endforeach
                         </ol>
@@ -76,64 +97,99 @@
             </div>
         </div>
 
-        <aside class="h-fit rounded-3xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8 lg:sticky lg:top-8">
-            <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-800">Book now</p>
+        <aside id="booking" class="h-fit scroll-mt-24 rounded-3xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8 lg:sticky lg:top-8">
+            <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-800">Check availability</p>
             <h2 class="mt-2 text-2xl font-black">Plan your trip</h2>
-            <p class="mt-2 text-sm leading-6 text-slate-600">Complete the form below. The order total is calculated from the catalog price when you submit your booking.</p>
+            <p class="mt-2 text-sm leading-6 text-slate-600">Choose your date and number of travelers to see the total price.</p>
 
-            <form action="{{ route('orders.store', ['type' => $product['type'], 'slug' => $product['slug']]) }}" method="POST" class="mt-6 space-y-4">
-                @csrf
+            <form action="{{ route('orders.create', ['type' => $product['type'], 'slug' => $product['slug']]) }}" method="GET" class="mt-6 space-y-4">
                 <div>
-                    <label for="customer_name" class="mb-1.5 block text-sm font-semibold">Full name</label>
-                    <input id="customer_name" name="customer_name" value="{{ old('customer_name') }}" required maxlength="255" autocomplete="name" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
-                    @error('customer_name')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="customer_email" class="mb-1.5 block text-sm font-semibold">Email (optional)</label>
-                        <input id="customer_email" name="customer_email" type="email" value="{{ old('customer_email') }}" maxlength="255" autocomplete="email" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
-                        @error('customer_email')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
-                    </div>
-                    <div>
-                        <label for="customer_phone" class="mb-1.5 block text-sm font-semibold">Phone number</label>
-                        <input id="customer_phone" name="customer_phone" type="tel" value="{{ old('customer_phone') }}" required maxlength="40" autocomplete="tel" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
-                        @error('customer_phone')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
-                    </div>
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="service_date" class="mb-1.5 block text-sm font-semibold">Service date</label>
-                        <input id="service_date" name="service_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('service_date') }}" required class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
-                        @error('service_date')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
-                    </div>
-                    <div>
-                        <label for="participants" class="mb-1.5 block text-sm font-semibold">{{ $product['type'] === 'transfer' ? 'Number of passengers' : 'Number of participants' }}</label>
-                        <input id="participants" name="participants" type="number" min="1" max="{{ $product['max_participants'] }}" value="{{ old('participants', 1) }}" required class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
-                        <p class="mt-1 text-xs text-slate-500">{{ $product['type'] === 'transfer' ? 'Up to '.$product['max_participants'].' passengers for this vehicle.' : 'Up to 30 participants per booking.' }}</p>
-                        @error('participants')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
-                    </div>
+                    <label for="service_date" class="mb-1.5 block text-sm font-semibold">Service date</label>
+                    <input id="service_date" name="service_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('service_date', $selectedDate) }}" required class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
+                    @error('service_date')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <p class="mb-2 text-sm font-semibold">Payment option</p>
-                    <label class="flex cursor-pointer gap-3 rounded-xl border border-stone-300 p-4 transition has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50">
-                        <input type="radio" name="payment_option" value="deposit" @checked(old('payment_option', 'deposit') === 'deposit') required class="mt-1 accent-emerald-800">
-                        <span><strong class="block text-sm">Pay a 30% deposit</strong><span class="mt-1 block text-xs text-slate-500">The deposit is calculated from the total. Our team will send payment instructions after confirming your booking.</span></span>
-                    </label>
-                    <label class="mt-2 flex cursor-pointer gap-3 rounded-xl border border-stone-300 p-4 transition has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50">
-                        <input type="radio" name="payment_option" value="pay_later" @checked(old('payment_option') === 'pay_later') class="mt-1 accent-emerald-800">
-                        <span><strong class="block text-sm">Pay later</strong><span class="mt-1 block text-xs text-slate-500">No upfront payment is required. Arrange payment with our team later.</span></span>
-                    </label>
-                    @error('payment_option')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
-                    <p class="mt-3 text-xs leading-5 text-slate-500">Online gateway payments are unavailable until a provider is selected.</p>
+                    <label for="participants" class="mb-1.5 block text-sm font-semibold">Number of travelers</label>
+                    <input id="participants" name="participants" type="number" min="1" max="{{ $product['max_participants'] }}" value="{{ old('participants', $selectedParticipants) }}" required class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
+                    <p class="mt-1 text-xs text-slate-500">Up to {{ $product['max_participants'] }} travelers per booking.</p>
+                    @error('participants')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                 </div>
-                <div>
-                    <label for="customer_note" class="mb-1.5 block text-sm font-semibold">Notes (optional)</label>
-                    <textarea id="customer_note" name="customer_note" rows="3" maxlength="2000" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">{{ old('customer_note') }}</textarea>
-                    @error('customer_note')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
+                @php
+                    $previewParticipants = filter_var(old('participants', $selectedParticipants), FILTER_VALIDATE_INT, [
+                        'options' => ['min_range' => 1, 'max_range' => $product['max_participants']],
+                    ]);
+                    $converter = app(\App\Services\CurrencyConverter::class);
+                    $previewTotal = $previewParticipants === false
+                        ? $product['price']
+                        : $converter->fromMinorUnits($converter->toMinorUnits($product['price']) * $previewParticipants);
+                    $previewRegularTotal = $previewParticipants === false
+                        ? $product['regular_price']
+                        : $converter->fromMinorUnits($converter->toMinorUnits($product['regular_price']) * $previewParticipants);
+                @endphp
+                <div data-booking-price data-unit-price-usd="{{ $product['price'] }}" data-regular-unit-price-usd="{{ $product['regular_price'] }}" class="rounded-xl bg-stone-50 p-4 text-sm" aria-live="polite">
+                    <div data-booking-price-details @if ($previewParticipants === false) hidden @endif>
+                        @if ($product['has_discount'])
+                            <div class="flex justify-between gap-4 text-slate-600">
+                                <span>Original price per traveler</span>
+                                <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" class="line-through" />
+                            </div>
+                            <div class="mt-2 flex justify-between gap-4 text-emerald-800">
+                                <span>Discounted price per traveler</span>
+                                <x-price :amount="$product['price']" :rate="$usdIdrRate" />
+                            </div>
+                        @else
+                            <div class="flex justify-between gap-4 text-slate-600">
+                                <span>Price per traveler</span>
+                                <x-price :amount="$product['price']" :rate="$usdIdrRate" />
+                            </div>
+                        @endif
+                        <div class="mt-2 flex justify-between gap-4 text-slate-600">
+                            <span>Travelers</span>
+                            <span data-booking-traveler-count>{{ $previewParticipants === false ? '' : $previewParticipants }}</span>
+                        </div>
+                        @if ($product['has_discount'])
+                            <div class="mt-3 flex justify-between gap-4 text-slate-500">
+                                <span>Original total</span>
+                                <x-price :amount="$previewRegularTotal" :rate="$usdIdrRate" data-booking-regular-total class="line-through" />
+                            </div>
+                        @endif
+                        <div class="mt-3 flex items-baseline justify-between gap-4 font-bold text-emerald-900">
+                            <span>Total price</span>
+                            <x-price :amount="$previewTotal" :rate="$usdIdrRate" data-booking-total class="text-xl" />
+                        </div>
+                        <p class="mt-2 text-xs text-slate-500">The total is rounded after currency conversion.</p>
+                    </div>
+                    <p data-booking-price-error @if ($previewParticipants !== false) hidden @endif class="text-rose-700">Enter a valid number of travelers to see the total.</p>
+                    <noscript><p class="mt-2 text-xs text-slate-500">The total updates at checkout when you change the number of travelers.</p></noscript>
                 </div>
-                <button type="submit" class="w-full rounded-xl bg-emerald-900 px-5 py-4 font-bold text-white transition hover:bg-emerald-800">Submit booking</button>
-                <p class="text-center text-xs text-slate-500">You will not be charged until our team confirms your booking.</p>
+                <button type="submit" class="w-full rounded-xl bg-emerald-900 px-5 py-4 font-bold text-white transition hover:bg-emerald-800">Check availability</button>
             </form>
         </aside>
     </section>
+
+    @if ($product['itinerary'])
+        <dialog data-itinerary-lightbox aria-label="Itinerary photo" class="m-auto max-h-[90vh] w-[min(90vw,60rem)] rounded-2xl bg-white p-4 shadow-2xl backdrop:bg-black/70">
+            <div class="flex items-center justify-between gap-4">
+                <p data-itinerary-lightbox-caption class="font-bold text-slate-900"></p>
+                <button type="button" data-itinerary-lightbox-close aria-label="Close photo" class="rounded-lg px-3 py-2 text-xl font-bold hover:bg-stone-100">&times;</button>
+            </div>
+            <img data-itinerary-lightbox-image alt="" class="mx-auto max-h-[70vh] max-w-full object-contain">
+            <div data-itinerary-lightbox-navigation>
+                <div class="mt-3 flex justify-center gap-3">
+                    <button type="button" data-itinerary-lightbox-previous class="rounded-lg border border-stone-300 px-4 py-2 font-semibold hover:bg-stone-100">Previous</button>
+                    <button type="button" data-itinerary-lightbox-next class="rounded-lg border border-stone-300 px-4 py-2 font-semibold hover:bg-stone-100">Next</button>
+                </div>
+            </div>
+        </dialog>
+    @endif
+
+    <div data-mobile-booking-bar inert class="fixed inset-x-0 bottom-0 z-40 translate-y-full border-t border-stone-200 bg-white p-4 shadow-lg transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden">
+        <div class="flex items-center justify-between gap-4">
+            <div>
+                <p class="text-xs text-slate-500">Price {{ $product['unit_label'] }}</p>
+                <x-price :amount="$product['price']" :rate="$usdIdrRate" class="font-black text-emerald-900" />
+            </div>
+            <a href="#booking" class="rounded-xl bg-emerald-900 px-5 py-3 text-sm font-bold text-white">Select date</a>
+        </div>
+    </div>
 @endsection
