@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Destinations\Schemas;
 
+use App\Support\MediaUrl;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Textarea;
@@ -51,6 +52,9 @@ class DestinationForm
                             ->columnSpanFull(),
                         RichEditor::make('description')
                             ->label('Description')
+                            ->fileAttachmentsDisk(config('filesystems.media_disk'))
+                            ->fileAttachmentsDirectory('destinations/description')
+                            ->fileAttachmentsVisibility('private')
                             ->columnSpanFull(),
                         Toggle::make('is_featured')
                             ->label('Featured Destination')
@@ -67,18 +71,32 @@ class DestinationForm
                             ->label('Thumbnail')
                             ->image()
                             ->imageEditor()
-                            ->disk('public')
+                            ->disk(config('filesystems.media_disk'))
                             ->directory('destinations/thumbnails')
-                            ->visibility('public')
+                            ->visibility('private')
+                            ->fetchFileInformation(false)
+                            ->getUploadedFileUsing(static fn (string $file): array => [
+                                'name' => basename($file),
+                                'size' => 0,
+                                'type' => null,
+                                'url' => MediaUrl::for($file),
+                            ])
                             ->maxSize(4096),
                         FileUpload::make('gallery')
                             ->label('Gallery')
                             ->image()
                             ->multiple()
                             ->reorderable()
-                            ->disk('public')
+                            ->disk(config('filesystems.media_disk'))
                             ->directory('destinations/gallery')
-                            ->visibility('public')
+                            ->visibility('private')
+                            ->fetchFileInformation(false)
+                            ->getUploadedFileUsing(static fn (string $file): array => [
+                                'name' => basename($file),
+                                'size' => 0,
+                                'type' => null,
+                                'url' => MediaUrl::for($file),
+                            ])
                             ->maxFiles(20)
                             ->maxSize(4096),
                     ])

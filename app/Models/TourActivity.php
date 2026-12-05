@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\CleansUpMediaFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Rankbeam\Seo\Traits\HasSEO;
 
 class TourActivity extends Model
 {
+    use CleansUpMediaFiles;
     use HasSEO;
 
     protected $fillable = [
@@ -17,7 +19,7 @@ class TourActivity extends Model
         'duration',
         'description',
         'price',
-        'discount_price',
+        'pricing_tiers',
         'inclusions',
         'exclusions',
         'itinerary',
@@ -34,7 +36,7 @@ class TourActivity extends Model
             'itinerary' => 'array',
             'gallery' => 'array',
             'price' => 'decimal:2',
-            'discount_price' => 'decimal:2',
+            'pricing_tiers' => 'array',
             'is_active' => 'boolean',
         ];
     }

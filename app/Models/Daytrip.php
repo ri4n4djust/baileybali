@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\CleansUpMediaFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Rankbeam\Seo\Traits\HasSEO;
 
 class Daytrip extends Model
 {
+    use CleansUpMediaFiles;
     use HasSEO;
 
     protected $fillable = [
@@ -16,7 +18,7 @@ class Daytrip extends Model
         'duration',
         'description',
         'price',
-        'discount_price',
+        'pricing_tiers',
         'inclusions',
         'exclusions',
         'thumbnail',
@@ -31,7 +33,7 @@ class Daytrip extends Model
             'exclusions' => 'array',
             'gallery' => 'array',
             'price' => 'decimal:2',
-            'discount_price' => 'decimal:2',
+            'pricing_tiers' => 'array',
             'is_active' => 'boolean',
         ];
     }

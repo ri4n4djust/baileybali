@@ -56,7 +56,7 @@ test('public catalog lists active activities and day trips but not transfers', f
     $this->get(route('catalog.index'))
         ->assertOk()
         ->assertSee('Ayung River Rafting')
-        ->assertSee('Sample rating: 4.8 out of 5', false)
+        ->assertSee('0.0 out of 5, 0 reviews', false)
         ->assertSee('Ubud Culture Daytrip')
         ->assertDontSee('Airport to Ubud')
         ->assertDontSee('Route-based pricing')
@@ -73,7 +73,7 @@ test('public catalog lists active activities and day trips but not transfers', f
     $this->get(route('products.show', ['type' => 'daytrip', 'slug' => $daytrip->slug]))
         ->assertOk()
         ->assertSee('Plan your trip')
-        ->assertSee('Sample rating: 4.8 out of 5', false)
+        ->assertSee('0.0 out of 5, 0 reviews', false)
         ->assertDontSee('Rencanakan perjalanan')
         ->assertSee('IDR 800,000');
 });
@@ -114,7 +114,9 @@ test('checkout snapshots the product price and calculates a 30 percent deposit s
         'title' => 'Ubud Culture Daytrip',
         'slug' => 'ubud-culture-daytrip',
         'price' => 13.88,
-        'discount_price' => 5.55,
+        'pricing_tiers' => [
+            ['min_people' => 1, 'max_people' => 2, 'discount_percentage' => 60],
+        ],
         'is_active' => true,
     ]);
 
@@ -154,7 +156,9 @@ test('availability submits directly to checkout with the selected date and disco
         'title' => 'Ubud Culture Daytrip',
         'slug' => 'ubud-culture-daytrip',
         'price' => 13.88,
-        'discount_price' => 5.55,
+        'pricing_tiers' => [
+            ['min_people' => 1, 'max_people' => 2, 'discount_percentage' => 60],
+        ],
         'is_active' => true,
     ]);
     $date = now()->addDay()->toDateString();
@@ -205,7 +209,9 @@ test('product price details reflect the selected number of travelers', function 
         'title' => 'Ubud Culture Daytrip',
         'slug' => 'ubud-culture-daytrip',
         'price' => 13.88,
-        'discount_price' => 5.55,
+        'pricing_tiers' => [
+            ['min_people' => 1, 'max_people' => 2, 'discount_percentage' => 60],
+        ],
         'is_active' => true,
     ]);
 

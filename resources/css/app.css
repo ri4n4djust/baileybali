@@ -7,3 +7,89 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+.rich-text {
+    line-height: 1.75;
+}
+
+.rich-text :where(p) {
+    margin-block: 0.75rem;
+}
+
+.rich-text :where(h1, h2, h3) {
+    margin-block: 1.25rem 0.75rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #0f172a;
+}
+
+.rich-text :where(h1) {
+    font-size: 1.875rem;
+}
+
+.rich-text :where(h2) {
+    font-size: 1.5rem;
+}
+
+.rich-text :where(h3) {
+    font-size: 1.25rem;
+}
+
+.rich-text :where(ul, ol) {
+    margin-block: 0.75rem;
+    padding-inline-start: 1.5rem;
+}
+
+.rich-text :where(ul) {
+    list-style-type: disc;
+}
+
+.rich-text :where(ol) {
+    list-style-type: decimal;
+}
+
+.rich-text :where(li) {
+    margin-block: 0.25rem;
+}
+
+.rich-text :where(a) {
+    color: #047857;
+    text-decoration: underline;
+}
+
+.rich-text :where(blockquote) {
+    margin-block: 1rem;
+    border-inline-start: 3px solid #a7f3d0;
+    padding-inline-start: 1rem;
+    color: #475569;
+}
+
+.rich-text :where(table) {
+    width: 100%;
+    margin-block: 1rem;
+    border-collapse: collapse;
+}
+
+.rich-text :where(th, td) {
+    border: 1px solid #cbd5e1;
+    padding: 0.5rem;
+    text-align: left;
+}
+
+.toc-link[aria-current='true'] {
+    background: #047857;
+    color: #ffffff;
+}
+
+[data-toc-track] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+}
+
+[data-toc-track] .toc-link {
+    scroll-snap-align: center;
+}

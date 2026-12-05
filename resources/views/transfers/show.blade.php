@@ -48,7 +48,7 @@
                     </div>
                 </dl>
                 @if ($product['description'])
-                    <div class="mt-7 whitespace-pre-line leading-7 text-slate-700">{{ $product['description'] }}</div>
+                    <div class="rich-text mt-7 text-slate-700">{!! $product['description_html'] !!}</div>
                 @endif
             </div>
         </div>

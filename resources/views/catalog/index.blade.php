@@ -89,12 +89,12 @@
                         <p class="text-sm font-bold uppercase tracking-[0.2em] text-emerald-800">Where to go</p>
                         <h2 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Recommended destinations</h2>
                     </div>
-                    <a href="{{ route('catalog.all') }}" class="font-bold text-emerald-800 transition hover:text-emerald-950">Explore all experiences <span aria-hidden="true">&rarr;</span></a>
+                    <a href="{{ route('destinations.index') }}" class="font-bold text-emerald-800 transition hover:text-emerald-950">Explore all Destinations <span aria-hidden="true">&rarr;</span></a>
                 </div>
 
                 <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ($recommendedDestinations as $destination)
-                        <a href="{{ route('catalog.all', ['q' => $destination['name']]) }}" class="group overflow-hidden rounded-3xl border border-stone-200 bg-stone-50 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+                        <a href="{{ route('destinations.show', ['destination' => $destination['slug']]) }}" class="group overflow-hidden rounded-3xl border border-stone-200 bg-stone-50 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
                             <div class="relative h-56 overflow-hidden">
                                 @if ($destination['image'])
                                     <img src="{{ $destination['image'] }}" alt="{{ $destination['name'] }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
@@ -141,7 +141,7 @@
                 <h2 class="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Find your next experience</h2>
             </div>
             <a href="{{ route('catalog.all') }}" class="inline-flex items-center gap-2 font-bold text-emerald-800 transition hover:text-emerald-950">
-                View all catalog
+                Explore all experiences
                 <span aria-hidden="true">&rarr;</span>
             </a>
         </div>

@@ -29,12 +29,16 @@ class OrderCheckoutController extends Controller
             'participants' => ['required', 'integer', 'min:1', 'max:'.$product['max_participants']],
         ]);
         $currencyRates = $currencyConverter->rates();
+        $unitPrice = $catalog->priceForParticipants(
+            $catalog->findActive($type, $slug),
+            (int) $selection['participants'],
+        );
 
         return view('orders.checkout', [
             'product' => $product,
             'selection' => $selection,
             'total' => $currencyConverter->fromMinorUnits(
-                $currencyConverter->toMinorUnits($product['price']) * (int) $selection['participants'],
+                $currencyConverter->toMinorUnits($unitPrice) * (int) $selection['participants'],
             ),
             'currencyRates' => $currencyRates,
             'usdIdrRate' => $currencyRates['IDR'],
@@ -63,7 +67,10 @@ class OrderCheckoutController extends Controller
             'customer_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $unitPrice = $catalog->price($product);
+        $unitPrice = $catalog->priceForParticipants(
+            $product,
+            (int) $validated['participants'],
+        );
         $unitPriceInCents = $currencyConverter->toMinorUnits($unitPrice);
         $quantity = $type === 'transfer' ? 1 : (int) $validated['participants'];
         $totalAmountInCents = $unitPriceInCents * $quantity;

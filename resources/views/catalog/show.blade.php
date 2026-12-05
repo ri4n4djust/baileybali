@@ -11,8 +11,8 @@
         <a href="{{ route('catalog.all') }}" class="text-sm font-bold text-emerald-800 hover:text-emerald-950">&larr; Back to catalog</a>
     </div>
 
-    <section class="mx-auto grid max-w-7xl gap-10 px-5 pb-12 lg:grid-cols-[1fr_0.8fr] lg:px-8">
-        <div>
+    <section class="mx-auto grid w-full max-w-7xl gap-10 px-5 pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:px-8">
+        <div class="min-w-0 w-full">
             @if ($product['image'])
                 <img src="{{ $product['image'] }}" alt="{{ $product['title'] }}" class="h-80 w-full rounded-3xl object-cover sm:h-[28rem]">
             @else
@@ -20,48 +20,104 @@
                     <span class="text-4xl font-black text-white">{{ $product['type_label'] }}</span>
                 </div>
             @endif
-            <div class="mt-8">
+            @if ($product['gallery'])
+                <div data-itinerary-gallery class="mt-4">
+                    <h2 class="sr-only">Gallery</h2>
+                    <div class="flex items-center gap-2">
+                        @if (count($product['gallery']) > 1)
+                            <button type="button" data-itinerary-previous aria-label="Previous gallery photos" class="hidden size-10 shrink-0 items-center justify-center rounded-full border border-stone-300 bg-white font-bold text-emerald-900 shadow-sm transition hover:bg-stone-100 sm:flex">&larr;</button>
+                        @endif
+                        <div data-itinerary-gallery-track class="flex min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                            @foreach ($product['gallery'] as $image)
+                                <a href="{{ $image }}" data-itinerary-photo aria-label="View gallery photo {{ $loop->iteration }} of {{ $product['title'] }}" class="w-[42%] shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-100 sm:w-[24%]">
+                                    <img src="{{ $image }}" alt="{{ $product['title'] }} - gallery photo {{ $loop->iteration }}" loading="lazy" class="aspect-[4/3] w-full object-cover transition duration-300 hover:scale-105">
+                                </a>
+                            @endforeach
+                        </div>
+                        @if (count($product['gallery']) > 1)
+                            <button type="button" data-itinerary-next aria-label="Next gallery photos" class="hidden size-10 shrink-0 items-center justify-center rounded-full border border-stone-300 bg-white font-bold text-emerald-900 shadow-sm transition hover:bg-stone-100 sm:flex">&rarr;</button>
+                        @endif
+                    </div>
+                </div>
+            @endif
+            <div id="overview" class="mt-8 scroll-mt-28">
                 <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-900">{{ $product['type_label'] }}</span>
                 <h1 class="mt-4 text-3xl font-black leading-tight tracking-tight sm:text-5xl">{{ $product['title'] }}</h1>
-                <x-rating class="mt-4" />
+                <x-rating :rating="$product['rating']" :count="$product['review_count']" class="mt-4" />
                 @if ($product['subtitle'])
                     <p class="mt-3 text-lg text-slate-500">{{ $product['subtitle'] }}</p>
                 @endif
                 <div class="mt-6 flex items-baseline gap-3">
                     <x-price :amount="$product['price']" :rate="$usdIdrRate" class="text-2xl font-black text-emerald-900" />
                     <span class="text-sm text-slate-500">{{ $product['unit_label'] }}</span>
-                    @if ($product['has_discount'])
-                        <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" class="text-sm text-slate-400 line-through" />
-                    @endif
                 </div>
+                @if ($product['pricing_tiers'])
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        @foreach ($product['pricing_tiers'] as $tier)
+                            <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                                {{ $tier['min_people'] }}-{{ $tier['max_people'] }} people: {{ rtrim(rtrim(number_format($tier['discount_percentage'], 2, '.', ''), '0'), '.') }}% off
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
+                <nav
+                    data-table-of-contents
+                    aria-label="Table of contents"
+                    class="sticky top-[65px] z-40 mt-5 w-full min-w-0 overflow-hidden border-y border-stone-200 bg-white/95 py-1.5 backdrop-blur md:top-0"
+                >
+                    <div
+                        data-toc-track
+                        class="flex w-full max-w-full touch-pan-x snap-x snap-mandatory items-center gap-1 overflow-x-auto overscroll-x-contain overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
+                        <a data-toc-link href="#overview" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Overview</a>
+                        @if ($product['description'])
+                            <a data-toc-link href="#description" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Description</a>
+                        @endif
+                        @if ($product['inclusions'] || $product['exclusions'])
+                            <a data-toc-link href="#included-excluded" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Included / Excluded</a>
+                        @endif
+                        @if ($product['itinerary'])
+                            <a data-toc-link href="#itinerary" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Itinerary</a>
+                        @endif
+                        @if ($product['review_count'] > 0)
+                            <a data-toc-link href="#reviews" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Reviews</a>
+                        @endif
+                    </div>
+                </nav>
                 @if ($product['description'])
-                    <div class="mt-7 whitespace-pre-line leading-7 text-slate-700">{{ $product['description'] }}</div>
-                @endif
-
-                @if ($product['inclusions'])
-                    <div class="mt-8">
-                        <h2 class="text-lg font-bold">Included</h2>
-                        <ul class="mt-3 grid gap-2 sm:grid-cols-2">
-                            @foreach ($product['inclusions'] as $inclusion)
-                                <li class="rounded-xl bg-white px-4 py-3 text-sm text-slate-700 shadow-sm"><span aria-hidden="true" class="mr-2 font-bold text-emerald-700">+</span>{{ $inclusion }}</li>
-                            @endforeach
-                        </ul>
+                    <div id="description" class="mt-7 scroll-mt-28">
+                        <div class="rich-text text-slate-700">{!! $product['description_html'] !!}</div>
                     </div>
                 @endif
 
-                @if ($product['exclusions'])
-                    <div class="mt-6">
-                        <h2 class="text-lg font-bold">Not included</h2>
-                        <ul class="mt-3 grid gap-2 sm:grid-cols-2">
-                            @foreach ($product['exclusions'] as $exclusion)
-                                <li class="rounded-xl bg-white px-4 py-3 text-sm text-slate-700 shadow-sm"><span aria-hidden="true" class="mr-2 font-bold text-slate-400">-</span>{{ $exclusion }}</li>
-                            @endforeach
-                        </ul>
+                @if ($product['inclusions'] || $product['exclusions'])
+                    <div id="included-excluded" class="mt-8 grid scroll-mt-28 gap-6 sm:grid-cols-2">
+                        @if ($product['inclusions'])
+                            <div>
+                                <h2 class="text-lg font-bold">Included</h2>
+                                <ul class="mt-3 grid gap-2">
+                                    @foreach ($product['inclusions'] as $inclusion)
+                                        <li class="rounded-xl bg-white px-4 py-3 text-sm text-slate-700 shadow-sm"><span aria-hidden="true" class="mr-2 font-bold text-emerald-700">+</span>{{ $inclusion }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        @if ($product['exclusions'])
+                            <div>
+                                <h2 class="text-lg font-bold">Not Included</h2>
+                                <ul class="mt-3 grid gap-2">
+                                    @foreach ($product['exclusions'] as $exclusion)
+                                        <li class="rounded-xl bg-white px-4 py-3 text-sm text-slate-700 shadow-sm"><span aria-hidden="true" class="mr-2 font-bold text-slate-400">-</span>{{ $exclusion }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                     </div>
                 @endif
 
-                @if ($product['itinerary'])
-                    <div class="mt-8">
+                @if ($product['gallery'] || $product['itinerary'])
+                    <div id="itinerary" class="mt-8 scroll-mt-28">
                         <h2 class="text-lg font-bold">Itinerary</h2>
                         <ol class="mt-3 space-y-3">
                             @foreach ($product['itinerary'] as $item)
@@ -97,58 +153,102 @@
             </div>
         </div>
 
-        <aside id="booking" class="h-fit scroll-mt-24 rounded-3xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8 lg:sticky lg:top-8">
-            <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-800">Check availability</p>
-            <h2 class="mt-2 text-2xl font-black">Plan your trip</h2>
+        @php
+            $previewParticipants = filter_var(old('participants', $selectedParticipants), FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1, 'max_range' => $product['max_participants']],
+            ]);
+            $converter = app(\App\Services\CurrencyConverter::class);
+            $previewPercentage = 0;
+            if ($previewParticipants !== false) {
+                foreach ($product['pricing_tiers'] as $tier) {
+                    if ($previewParticipants >= $tier['min_people'] && $previewParticipants <= $tier['max_people']) {
+                        $previewPercentage = (float) $tier['discount_percentage'];
+                        break;
+                    }
+                }
+            }
+            $previewUnitPriceInCents = intdiv(
+                ($converter->toMinorUnits($product['regular_price']) * (10000 - (int) round($previewPercentage * 100))) + 5000,
+                10000,
+            );
+            $previewUnitPrice = $previewParticipants === false
+                ? $product['regular_price']
+                : $converter->fromMinorUnits($previewUnitPriceInCents);
+            $previewTotal = $previewParticipants === false
+                ? $product['regular_price']
+                : $converter->fromMinorUnits($converter->toMinorUnits($previewUnitPrice) * $previewParticipants);
+            $previewRegularTotal = $previewParticipants === false
+                ? $product['regular_price']
+                : $converter->fromMinorUnits($converter->toMinorUnits($product['regular_price']) * $previewParticipants);
+        @endphp
+        <aside id="booking" class="h-fit min-w-0 scroll-mt-24 rounded-3xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8 lg:sticky lg:top-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-800">Check availability</p>
+                    <h2 class="mt-2 text-2xl font-black">Plan your trip</h2>
+                </div>
+            </div>
             <p class="mt-2 text-sm leading-6 text-slate-600">Choose your date and number of travelers to see the total price.</p>
+
+            @if ($product['pricing_tiers'])
+                <div class="-mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-1" data-discount-tiers aria-label="Tiered discount options">
+                    @foreach ($product['pricing_tiers'] as $tier)
+                        @php
+                            $tierPercentage = rtrim(rtrim(number_format($tier['discount_percentage'], 2, '.', ''), '0'), '.');
+                            $tierIsActive = $previewParticipants !== false
+                                && $previewParticipants >= $tier['min_people']
+                                && $previewParticipants <= $tier['max_people'];
+                        @endphp
+                        <div
+                            data-discount-tier
+                            data-min-people="{{ $tier['min_people'] }}"
+                            data-max-people="{{ $tier['max_people'] }}"
+                            data-percentage="{{ $tier['discount_percentage'] }}"
+                            class="{{ $tierIsActive ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-100' : 'border-stone-200 bg-white' }} flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 whitespace-nowrap transition"
+                        >
+                            <span class="text-[11px] font-bold text-slate-700">{{ $tier['min_people'] }}-{{ $tier['max_people'] }} people</span>
+                            <span data-tier-badge class="rounded-full {{ $tierIsActive ? 'bg-emerald-700 text-white' : 'bg-amber-100 text-amber-900' }} px-2 py-0.5 text-[11px] font-black">
+                                {{ $tierPercentage }}%
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             <form action="{{ route('orders.create', ['type' => $product['type'], 'slug' => $product['slug']]) }}" method="GET" class="mt-6 space-y-4">
                 <div>
                     <label for="service_date" class="mb-1.5 block text-sm font-semibold">Service date</label>
-                    <input id="service_date" name="service_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('service_date', $selectedDate) }}" required class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
+                    <input id="service_date" name="service_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('service_date', $selectedDate) }}" required class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 shadow-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
                     @error('service_date')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="participants" class="mb-1.5 block text-sm font-semibold">Number of travelers</label>
-                    <input id="participants" name="participants" type="number" min="1" max="{{ $product['max_participants'] }}" value="{{ old('participants', $selectedParticipants) }}" required class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
+                    <input id="participants" name="participants" type="number" min="1" max="{{ $product['max_participants'] }}" value="{{ old('participants', $selectedParticipants) }}" required class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 shadow-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
                     <p class="mt-1 text-xs text-slate-500">Up to {{ $product['max_participants'] }} travelers per booking.</p>
                     @error('participants')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                 </div>
-                @php
-                    $previewParticipants = filter_var(old('participants', $selectedParticipants), FILTER_VALIDATE_INT, [
-                        'options' => ['min_range' => 1, 'max_range' => $product['max_participants']],
-                    ]);
-                    $converter = app(\App\Services\CurrencyConverter::class);
-                    $previewTotal = $previewParticipants === false
-                        ? $product['price']
-                        : $converter->fromMinorUnits($converter->toMinorUnits($product['price']) * $previewParticipants);
-                    $previewRegularTotal = $previewParticipants === false
-                        ? $product['regular_price']
-                        : $converter->fromMinorUnits($converter->toMinorUnits($product['regular_price']) * $previewParticipants);
-                @endphp
-                <div data-booking-price data-unit-price-usd="{{ $product['price'] }}" data-regular-unit-price-usd="{{ $product['regular_price'] }}" class="rounded-xl bg-stone-50 p-4 text-sm" aria-live="polite">
+                <div data-booking-price data-unit-price-usd="{{ $previewUnitPrice }}" data-regular-unit-price-usd="{{ $product['regular_price'] }}" data-pricing-tiers="{{ json_encode($product['pricing_tiers'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}" class="rounded-xl bg-stone-50 p-4 text-sm" aria-live="polite">
                     <div data-booking-price-details @if ($previewParticipants === false) hidden @endif>
-                        @if ($product['has_discount'])
-                            <div class="flex justify-between gap-4 text-slate-600">
+                        @if ($product['pricing_tiers'])
+                            <div data-booking-original-price-row @if ($previewPercentage === 0) hidden @endif class="flex justify-between gap-4 text-slate-600">
                                 <span>Original price per traveler</span>
-                                <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" class="line-through" />
+                                <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" data-booking-original-unit class="line-through" />
                             </div>
-                            <div class="mt-2 flex justify-between gap-4 text-emerald-800">
+                            <div data-booking-discounted-price-row @if ($previewPercentage === 0) hidden @endif class="mt-2 flex justify-between gap-4 text-emerald-800">
                                 <span>Discounted price per traveler</span>
-                                <x-price :amount="$product['price']" :rate="$usdIdrRate" />
-                            </div>
-                        @else
-                            <div class="flex justify-between gap-4 text-slate-600">
-                                <span>Price per traveler</span>
-                                <x-price :amount="$product['price']" :rate="$usdIdrRate" />
+                                <x-price :amount="$previewUnitPrice" :rate="$usdIdrRate" data-booking-discounted-unit />
                             </div>
                         @endif
+                        <div data-booking-regular-price-row @if ($previewPercentage > 0) hidden @endif class="flex justify-between gap-4 text-slate-600">
+                            <span>Price per traveler</span>
+                            <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" data-booking-regular-unit />
+                        </div>
                         <div class="mt-2 flex justify-between gap-4 text-slate-600">
                             <span>Travelers</span>
                             <span data-booking-traveler-count>{{ $previewParticipants === false ? '' : $previewParticipants }}</span>
                         </div>
-                        @if ($product['has_discount'])
-                            <div class="mt-3 flex justify-between gap-4 text-slate-500">
+                        @if ($product['pricing_tiers'])
+                            <div data-booking-original-total-row @if ($previewPercentage === 0) hidden @endif class="mt-3 flex justify-between gap-4 text-slate-500">
                                 <span>Original total</span>
                                 <x-price :amount="$previewRegularTotal" :rate="$usdIdrRate" data-booking-regular-total class="line-through" />
                             </div>
@@ -166,6 +266,41 @@
             </form>
         </aside>
     </section>
+
+    @if ($product['review_count'] > 0)
+        <section id="reviews" class="mx-auto w-full max-w-7xl scroll-mt-28 px-5 pb-12 lg:px-8">
+            <div class="grid min-w-0 gap-6 lg:grid-cols-[minmax(180px,0.25fr)_minmax(0,1fr)]">
+                <div class="h-fit rounded-3xl border border-stone-200 bg-white p-6 text-center shadow-sm">
+                    <p class="text-sm font-bold uppercase tracking-wide text-emerald-800">Customer rating</p>
+                    <p class="mt-3 text-5xl font-black tracking-tight text-slate-900">{{ number_format($product['rating'], 1) }}</p>
+                    <x-rating :rating="$product['rating']" :count="$product['review_count']" class="mt-3 justify-center" />
+                    <p class="mt-2 text-xs text-slate-500">Based on {{ $product['review_count'] }} review{{ $product['review_count'] === 1 ? '' : 's' }}</p>
+                </div>
+
+                <div class="min-w-0">
+                    <h2 class="text-2xl font-black tracking-tight text-slate-900">Customer Reviews</h2>
+                    <div class="mt-5 grid min-w-0 gap-4">
+                        @foreach ($product['reviews'] as $review)
+                            <article class="min-w-0 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p class="font-bold text-slate-900">{{ $review['customer_name'] }}</p>
+                                        @if ($review['submitted_at'])
+                                            <p class="mt-1 text-xs text-slate-500">{{ $review['submitted_at']->format('d M Y') }}</p>
+                                        @endif
+                                    </div>
+                                    <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">{{ $review['rating'] }} / 5</span>
+                                </div>
+                                @if ($review['comment'])
+                                    <p class="mt-4 text-sm leading-7 text-slate-700">{{ $review['comment'] }}</p>
+                                @endif
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endif
 
     @if ($product['itinerary'])
         <dialog data-itinerary-lightbox aria-label="Itinerary photo" class="m-auto max-h-[90vh] w-[min(90vw,60rem)] rounded-2xl bg-white p-4 shadow-2xl backdrop:bg-black/70">
@@ -185,9 +320,16 @@
 
     <div data-mobile-booking-bar inert class="fixed inset-x-0 bottom-0 z-40 translate-y-full border-t border-stone-200 bg-white p-4 shadow-lg transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden">
         <div class="flex items-center justify-between gap-4">
-            <div>
-                <p class="text-xs text-slate-500">Price {{ $product['unit_label'] }}</p>
-                <x-price :amount="$product['price']" :rate="$usdIdrRate" class="font-black text-emerald-900" />
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <p class="text-xs text-slate-500">Price {{ $product['unit_label'] }}</p>
+                    @if ($product['pricing_tiers'])
+                        <span data-active-mobile-discount @if ($previewPercentage === 0) hidden @endif class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-emerald-950">
+                            {{ rtrim(rtrim(number_format($previewPercentage, 2, '.', ''), '0'), '.') }}% OFF
+                        </span>
+                    @endif
+                </div>
+                <x-price :amount="$previewUnitPrice" :rate="$usdIdrRate" data-booking-mobile-unit class="font-black text-emerald-900" />
             </div>
             <a href="#booking" class="rounded-xl bg-emerald-900 px-5 py-3 text-sm font-bold text-white">Select date</a>
         </div>

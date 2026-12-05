@@ -8,6 +8,7 @@ use App\Models\TourActivity;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -28,6 +29,12 @@ test('a daytrip can contain text and linked itinerary items in order', function 
             'slug' => 'ubud-daytrip',
             'price' => '50.00',
             'is_active' => true,
+            'description' => '<h2>Package highlights</h2><p>Visit <strong>Ubud Palace</strong>.</p>',
+            'pricing_tiers' => [
+                ['min_people' => 1, 'max_people' => 2, 'discount_percentage' => 5],
+                ['min_people' => 3, 'max_people' => 4, 'discount_percentage' => 10],
+                ['min_people' => 5, 'max_people' => 14, 'discount_percentage' => 15],
+            ],
             'items' => [
                 ['title' => 'Hotel pickup', 'time' => '08:00', 'notes' => 'Meet in the lobby.'],
                 ['itemable_type' => Destination::class, 'itemable_id' => $destination->id, 'time' => '09:00'],
@@ -38,6 +45,11 @@ test('a daytrip can contain text and linked itinerary items in order', function 
         ->assertNotified();
 
     $daytrip = Daytrip::query()->where('slug', 'ubud-daytrip')->firstOrFail();
+    expect($daytrip->pricing_tiers)->toBe([
+        ['min_people' => 1, 'max_people' => 2, 'discount_percentage' => 5],
+        ['min_people' => 3, 'max_people' => 4, 'discount_percentage' => 10],
+        ['min_people' => 5, 'max_people' => 14, 'discount_percentage' => 15],
+    ]);
     $this->assertDatabaseHas('daytrip_items', [
         'daytrip_id' => $daytrip->id,
         'title' => 'Hotel pickup',
@@ -54,14 +66,20 @@ test('a daytrip can contain text and linked itinerary items in order', function 
 
     $this->get(route('products.show', ['type' => 'daytrip', 'slug' => $daytrip->slug]))
         ->assertOk()
-        ->assertSeeInOrder(['Hotel pickup', 'Meet in the lobby.', 'Ubud Palace']);
+        ->assertSeeInOrder(['Hotel pickup', 'Meet in the lobby.', 'Ubud Palace'])
+        ->assertSee('Package highlights', false)
+        ->assertSee('Ubud Palace', false)
+        ->assertSee('<strong>Ubud Palace</strong>', false);
 });
 
 test('itinerary galleries use linked destination and activity photos without duplicating the thumbnail', function () {
+    Storage::fake('s3');
+
     $daytrip = Daytrip::query()->create([
         'title' => 'Ubud Daytrip',
         'slug' => 'ubud-daytrip',
         'price' => '50.00',
+        'gallery' => ['daytrips/palace.jpg', 'daytrips/palace.jpg', 'daytrips/garden.jpg'],
         'is_active' => true,
     ]);
     $destination = Destination::query()->create([
@@ -86,16 +104,155 @@ test('itinerary galleries use linked destination and activity photos without dup
     $this->get(route('products.show', ['type' => 'daytrip', 'slug' => $daytrip->slug]))
         ->assertOk()
         ->assertSeeInOrder(['Hotel pickup', 'Ubud Palace', 'Rafting'])
-        ->assertViewHas('product', fn (array $product): bool => $product['itinerary'][0]['images'] === []
-            && $product['itinerary'][1]['images'] === [
-                Storage::disk('public')->url('destinations/palace.jpg'),
-                Storage::disk('public')->url('destinations/garden.jpg'),
+        ->assertViewHas('product', fn (array $product): bool => array_map(
+            fn (string $url): string => parse_url($url, PHP_URL_PATH),
+            $product['gallery'],
+        ) === [
+            '/daytrips/palace.jpg',
+            '/daytrips/garden.jpg',
+        ]
+            && $product['itinerary'][0]['images'] === []
+            && array_map(
+                fn (string $url): string => parse_url($url, PHP_URL_PATH),
+                $product['itinerary'][1]['images'],
+            ) === [
+                '/destinations/palace.jpg',
+                '/destinations/garden.jpg',
             ]
-            && $product['itinerary'][2]['images'] === [
-                Storage::disk('public')->url('activities/river.jpg'),
-            ])
+            && array_map(
+                fn (string $url): string => parse_url($url, PHP_URL_PATH),
+                $product['itinerary'][2]['images'],
+            ) === ['/activities/river.jpg'])
         ->assertSee('View photo 2 of Ubud Palace')
-        ->assertSee('View photo 1 of Rafting');
+        ->assertSee('View photo 1 of Rafting')
+        ->assertSee('View gallery photo 2 of Ubud Daytrip');
+});
+
+test('daytrip photos are uploaded to the configured media disk', function () {
+    Storage::fake('s3');
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create());
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $thumbnail = UploadedFile::fake()->image('temple.jpg', 1200, 800);
+
+    Livewire::test(CreateDaytrip::class)
+        ->fillForm([
+            'title' => 'Temple Daytrip',
+            'slug' => 'temple-daytrip',
+            'price' => '50.00',
+            'is_active' => true,
+            'thumbnail' => $thumbnail,
+            'items' => [
+                ['title' => 'Hotel pickup', 'time' => '08:00'],
+            ],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    $daytrip = Daytrip::query()->where('slug', 'temple-daytrip')->firstOrFail();
+
+    expect($daytrip->thumbnail)->toStartWith('daytrips/thumbnails/');
+    Storage::disk('s3')->assertExists($daytrip->thumbnail);
+    Storage::disk('public')->assertMissing($daytrip->thumbnail);
+});
+
+test('replaced and removed daytrip photos are deleted from storage', function () {
+    Storage::fake('s3');
+    $this->actingAs(User::factory()->create());
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    Storage::disk('s3')->put('daytrips/thumbnails/old-thumbnail.jpg', 'old thumbnail');
+    Storage::disk('s3')->put('daytrips/gallery/old-gallery.jpg', 'old gallery');
+
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Daytrip',
+        'slug' => 'ubud-daytrip',
+        'price' => '50.00',
+        'thumbnail' => 'daytrips/thumbnails/old-thumbnail.jpg',
+        'gallery' => ['daytrips/gallery/old-gallery.jpg'],
+        'is_active' => true,
+    ]);
+    $daytrip->items()->create(['title' => 'Hotel pickup', 'sort_order' => 1]);
+
+    Storage::disk('s3')->put('daytrips/thumbnails/new-thumbnail.jpg', 'new thumbnail');
+    Storage::disk('s3')->put('daytrips/gallery/new-gallery.jpg', 'new gallery');
+    $daytrip->update([
+        'thumbnail' => 'daytrips/thumbnails/new-thumbnail.jpg',
+        'gallery' => ['daytrips/gallery/new-gallery.jpg'],
+    ]);
+
+    expect($daytrip->thumbnail)->not->toBe('daytrips/thumbnails/old-thumbnail.jpg');
+    expect($daytrip->gallery)->not->toContain('daytrips/gallery/old-gallery.jpg');
+    Storage::disk('s3')->assertMissing('daytrips/thumbnails/old-thumbnail.jpg');
+    Storage::disk('s3')->assertMissing('daytrips/gallery/old-gallery.jpg');
+    Storage::disk('s3')->assertExists($daytrip->thumbnail);
+    expect($daytrip->gallery)->not->toBeEmpty();
+    Storage::disk('s3')->assertExists($daytrip->gallery[0]);
+
+    $removedThumbnail = $daytrip->thumbnail;
+    $removedGallery = $daytrip->gallery;
+
+    Livewire::test(EditDaytrip::class, ['record' => $daytrip->id])
+        ->fillForm([
+            'thumbnail' => null,
+            'gallery' => [],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified();
+
+    Storage::disk('s3')->assertMissing($removedThumbnail);
+    foreach ($removedGallery as $path) {
+        Storage::disk('s3')->assertMissing($path);
+    }
+});
+
+test('deleting a daytrip deletes its thumbnail and gallery from storage', function () {
+    Storage::fake('s3');
+
+    Storage::disk('s3')->put('daytrips/thumbnails/delete-thumbnail.jpg', 'thumbnail');
+    Storage::disk('s3')->put('daytrips/gallery/delete-gallery.jpg', 'gallery');
+
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Daytrip',
+        'slug' => 'ubud-daytrip',
+        'price' => '50.00',
+        'thumbnail' => 'daytrips/thumbnails/delete-thumbnail.jpg',
+        'gallery' => ['daytrips/gallery/delete-gallery.jpg'],
+        'is_active' => true,
+    ]);
+
+    $daytrip->delete();
+
+    Storage::disk('s3')->assertMissing('daytrips/thumbnails/delete-thumbnail.jpg');
+    Storage::disk('s3')->assertMissing('daytrips/gallery/delete-gallery.jpg');
+});
+
+test('replacing or removing seo og image deletes the old file', function () {
+    Storage::fake('s3');
+
+    Storage::disk('s3')->put('seo/social-images/old-og.jpg', 'old og image');
+    Storage::disk('s3')->put('seo/social-images/new-og.jpg', 'new og image');
+
+    $daytrip = Daytrip::query()->create([
+        'title' => 'SEO Daytrip',
+        'slug' => 'seo-daytrip',
+        'price' => '50.00',
+        'is_active' => true,
+    ]);
+
+    $meta = $daytrip->seoMeta()->firstOrFail();
+    $meta->update(['og_image' => 'seo/social-images/old-og.jpg']);
+
+    $meta->update(['og_image' => 'seo/social-images/new-og.jpg']);
+
+    Storage::disk('s3')->assertMissing('seo/social-images/old-og.jpg');
+    Storage::disk('s3')->assertExists('seo/social-images/new-og.jpg');
+
+    $meta->update(['og_image' => null]);
+
+    Storage::disk('s3')->assertMissing('seo/social-images/new-og.jpg');
 });
 
 test('a text itinerary item can be edited', function () {

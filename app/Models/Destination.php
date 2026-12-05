@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\CleansUpMediaFiles;
 use Illuminate\Database\Eloquent\Model;
 use Rankbeam\Seo\Traits\HasSEO;
 
 class Destination extends Model
 {
+    use CleansUpMediaFiles;
     use HasSEO;
 
     protected $fillable = [

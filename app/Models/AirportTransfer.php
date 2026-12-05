@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CleansUpMediaFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,7 @@ use Rankbeam\Seo\Traits\HasSEO;
 
 class AirportTransfer extends Model
 {
+    use CleansUpMediaFiles;
     use HasSEO;
 
     public const TYPE_AIRPORT_PICKUP = 'airport_pickup';

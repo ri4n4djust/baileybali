@@ -21,8 +21,8 @@ class AirportTransfersTable
             ->columns([
                 ImageColumn::make('thumbnail')
                     ->label('Image')
-                    ->disk('public')
-                    ->visibility('public')
+                    ->disk(config('filesystems.media_disk'))
+                    ->visibility('private')
                     ->square(),
                 TextColumn::make('title')
                     ->label('Service Name')

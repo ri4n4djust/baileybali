@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TourActivities\Schemas;
 
+use App\Support\MediaUrl;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -62,15 +63,42 @@ class TourActivityForm
                             ->minValue(0)
                             ->prefix('USD')
                             ->required(),
-                        TextInput::make('discount_price')
-                            ->label('Discounted Price')
-                            ->numeric()
-                            ->step(0.01)
-                            ->minValue(0)
-                            ->maxValue(fn (Get $get): ?float => filled($get('price')) ? (float) $get('price') : null)
-                            ->prefix('USD'),
+                        Repeater::make('pricing_tiers')
+                            ->label('Diskon Berdasarkan Jumlah Orang')
+                            ->helperText('Tambahkan rentang peserta dan persentase diskon dari harga reguler.')
+                            ->default([])
+                            ->schema([
+                                TextInput::make('min_people')
+                                    ->label('Jumlah Minimum')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->required(),
+                                TextInput::make('max_people')
+                                    ->label('Jumlah Maksimum')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->required(),
+                                TextInput::make('discount_percentage')
+                                    ->label('Diskon')
+                                    ->numeric()
+                                    ->step(0.01)
+                                    ->minValue(0)
+                                    ->maxValue(100)
+                                    ->suffix('%')
+                                    ->required(),
+                            ])
+                            ->columns(3)
+                            ->addActionLabel('Tambah Tingkat Diskon')
+                            ->reorderable()
+                            ->collapsible()
+                            ->columnSpanFull(),
                         RichEditor::make('description')
                             ->label('Description')
+                            ->fileAttachmentsDisk(config('filesystems.media_disk'))
+                            ->fileAttachmentsDirectory('tour-activities/description')
+                            ->fileAttachmentsVisibility('private')
                             ->columnSpanFull(),
                         TagsInput::make('inclusions')
                             ->label('Included')
@@ -112,18 +140,32 @@ class TourActivityForm
                             ->label('Thumbnail')
                             ->image()
                             ->imageEditor()
-                            ->disk('public')
+                            ->disk(config('filesystems.media_disk'))
                             ->directory('tour-activities/thumbnails')
-                            ->visibility('public')
+                            ->visibility('private')
+                            ->fetchFileInformation(false)
+                            ->getUploadedFileUsing(static fn (string $file): array => [
+                                'name' => basename($file),
+                                'size' => 0,
+                                'type' => null,
+                                'url' => MediaUrl::for($file),
+                            ])
                             ->maxSize(4096),
                         FileUpload::make('gallery')
                             ->label('Gallery')
                             ->image()
                             ->multiple()
                             ->reorderable()
-                            ->disk('public')
+                            ->disk(config('filesystems.media_disk'))
                             ->directory('tour-activities/gallery')
-                            ->visibility('public')
+                            ->visibility('private')
+                            ->fetchFileInformation(false)
+                            ->getUploadedFileUsing(static fn (string $file): array => [
+                                'name' => basename($file),
+                                'size' => 0,
+                                'type' => null,
+                                'url' => MediaUrl::for($file),
+                            ])
                             ->maxFiles(20)
                             ->maxSize(4096),
                     ])

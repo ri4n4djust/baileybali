@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AirportTransfers\Schemas;
 
 use App\Models\AirportTransfer;
 use App\Services\GooglePlaces;
+use App\Support\MediaUrl;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -371,9 +372,16 @@ class AirportTransferForm
                             ->label('Image')
                             ->image()
                             ->imageEditor()
-                            ->disk('public')
+                            ->disk(config('filesystems.media_disk'))
                             ->directory('transfers')
-                            ->visibility('public')
+                            ->visibility('private')
+                            ->fetchFileInformation(false)
+                            ->getUploadedFileUsing(static fn (string $file): array => [
+                                'name' => basename($file),
+                                'size' => 0,
+                                'type' => null,
+                                'url' => MediaUrl::for($file),
+                            ])
                             ->maxSize(4096),
                         Toggle::make('is_active')
                             ->label('Active')

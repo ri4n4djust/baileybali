@@ -37,7 +37,7 @@
                             @endif
                         </div>
                         <h3 class="mt-4 text-xl font-black leading-snug text-slate-900">{{ $product['title'] }}</h3>
-                        <x-rating class="mt-2" />
+                        <x-rating :rating="$product['rating']" :count="$product['review_count']" class="mt-2" />
                         @if ($product['subtitle'])
                             <p class="mt-2 text-sm text-slate-500">{{ $product['subtitle'] }}</p>
                         @endif
@@ -50,7 +50,7 @@
                                     <p class="text-lg font-black text-emerald-900">Route-based pricing</p>
                                     <span class="text-xs font-medium text-slate-500">Choose your route to see fares</span>
                                 @else
-                                    @if ($product['has_discount'])
+                                    @if ($product['type'] === 'tour-activity' && $product['has_discount'])
                                         <x-price :amount="$product['regular_price']" :rate="$usdIdrRate" class="text-sm text-slate-400 line-through" />
                                     @endif
                                     <p class="text-lg font-black text-emerald-900"><x-price :amount="$product['price']" :rate="$usdIdrRate" /> <span class="text-xs font-medium text-slate-500">{{ $product['unit_label'] }}</span></p>

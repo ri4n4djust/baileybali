@@ -3,12 +3,81 @@
 use App\Filament\Resources\AirportTransfers\Pages\CreateAirportTransfer;
 use App\Models\AirportTransfer;
 use App\Models\AirportTransferBooking;
+use App\Models\Destination;
+use App\Models\TourActivity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+test('destination activity and transfer media are cleaned up when replaced or deleted', function () {
+    Storage::fake('s3');
+
+    $destination = Destination::query()->create([
+        'name' => 'Ubud',
+        'slug' => 'ubud',
+        'thumbnail' => 'destinations/thumbnails/old-destination.jpg',
+        'gallery' => ['destinations/gallery/old-destination.jpg'],
+        'is_active' => true,
+    ]);
+    Storage::disk('s3')->put('destinations/thumbnails/old-destination.jpg', 'old');
+    Storage::disk('s3')->put('destinations/gallery/old-destination.jpg', 'old');
+
+    $destination->update([
+        'thumbnail' => 'destinations/thumbnails/new-destination.jpg',
+        'gallery' => [],
+    ]);
+    Storage::disk('s3')->put('destinations/thumbnails/new-destination.jpg', 'new');
+
+    Storage::disk('s3')->assertMissing('destinations/thumbnails/old-destination.jpg');
+    Storage::disk('s3')->assertMissing('destinations/gallery/old-destination.jpg');
+
+    $activity = TourActivity::query()->create([
+        'destination_id' => $destination->id,
+        'title' => 'Waterfall Tour',
+        'slug' => 'waterfall-tour',
+        'price' => 25,
+        'thumbnail' => 'tour-activities/thumbnails/old-activity.jpg',
+        'gallery' => ['tour-activities/gallery/old-activity.jpg'],
+        'is_active' => true,
+    ]);
+    Storage::disk('s3')->put('tour-activities/thumbnails/old-activity.jpg', 'old');
+    Storage::disk('s3')->put('tour-activities/gallery/old-activity.jpg', 'old');
+
+    $activity->update([
+        'thumbnail' => null,
+        'gallery' => [],
+    ]);
+
+    Storage::disk('s3')->assertMissing('tour-activities/thumbnails/old-activity.jpg');
+    Storage::disk('s3')->assertMissing('tour-activities/gallery/old-activity.jpg');
+
+    $destination->delete();
+    Storage::disk('s3')->assertMissing('destinations/thumbnails/new-destination.jpg');
+
+    $transfer = AirportTransfer::query()->create([
+        'title' => 'Airport to Ubud',
+        'slug' => 'airport-to-ubud-media-cleanup',
+        'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
+        'origin' => 'Ngurah Rai Airport',
+        'destination_area' => 'Ubud',
+        'vehicle_type' => 'Toyota Avanza',
+        'max_passengers' => 4,
+        'max_luggage' => 2,
+        'one_way_price' => 25,
+        'return_price' => 30,
+        'thumbnail' => 'transfers/old-transfer.jpg',
+        'is_active' => true,
+    ]);
+    Storage::disk('s3')->put('transfers/old-transfer.jpg', 'old');
+
+    $transfer->delete();
+
+    Storage::disk('s3')->assertMissing('transfers/old-transfer.jpg');
+});
 
 test('airport transfer stores place names coordinates and separate fares', function () {
     $transfer = AirportTransfer::query()->create([

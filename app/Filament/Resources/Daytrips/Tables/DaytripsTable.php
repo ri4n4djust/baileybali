@@ -19,8 +19,8 @@ class DaytripsTable
             ->columns([
                 ImageColumn::make('thumbnail')
                     ->label('Image')
-                    ->disk('public')
-                    ->visibility('public')
+                    ->disk(config('filesystems.media_disk'))
+                    ->visibility('private')
                     ->square(),
                 TextColumn::make('title')
                     ->label('Package Name')
@@ -35,11 +35,6 @@ class DaytripsTable
                 TextColumn::make('price')
                     ->label('Price')
                     ->money('USD', locale: 'en', decimalPlaces: 2)
-                    ->sortable(),
-                TextColumn::make('discount_price')
-                    ->label('Discounted Price')
-                    ->money('USD', locale: 'en', decimalPlaces: 2)
-                    ->placeholder('-')
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Active')
