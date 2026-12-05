@@ -180,6 +180,8 @@
             $previewRegularTotal = $previewParticipants === false
                 ? $product['regular_price']
                 : $converter->fromMinorUnits($converter->toMinorUnits($product['regular_price']) * $previewParticipants);
+            $previewBookingOption = old('booking_option', $selectedBookingOption);
+            $isCharter = $product['car_charter_enabled'] && $previewBookingOption === 'car_charter';
         @endphp
         <aside id="booking" class="h-fit min-w-0 scroll-mt-24 rounded-3xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8 lg:sticky lg:top-8">
             <div class="flex items-start justify-between gap-4">
@@ -227,8 +229,23 @@
                     <p class="mt-1 text-xs text-slate-500">Up to {{ $product['max_participants'] }} travelers per booking.</p>
                     @error('participants')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                 </div>
-                <div data-booking-price data-unit-price-usd="{{ $previewUnitPrice }}" data-regular-unit-price-usd="{{ $product['regular_price'] }}" data-pricing-tiers="{{ json_encode($product['pricing_tiers'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}" class="rounded-xl bg-stone-50 p-4 text-sm" aria-live="polite">
-                    <div data-booking-price-details @if ($previewParticipants === false) hidden @endif>
+                @if ($product['car_charter_enabled'])
+                    <fieldset class="space-y-2">
+                        <legend class="mb-2 text-sm font-semibold">Choose your trip</legend>
+                        <label class="flex cursor-pointer gap-3 rounded-xl border border-stone-300 p-4 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50">
+                            <input type="radio" name="booking_option" value="daytrip" @checked(! $isCharter) required class="mt-1 accent-emerald-800">
+                            <span><strong class="block text-sm">Day Trip</strong><span class="mt-1 block text-xs text-slate-600">The day trip package with its listed inclusions.</span></span>
+                        </label>
+                        <label class="flex cursor-pointer gap-3 rounded-xl border border-stone-300 p-4 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50">
+                            <input type="radio" name="booking_option" value="car_charter" @checked($isCharter) required class="mt-1 accent-emerald-800">
+                            <span><strong class="block text-sm">Car Charter Only</strong><span class="mt-1 block text-xs text-slate-600">Follows the day trip itinerary. Includes car, driver, fuel, and mineral water. Entrance tickets and activities are not included.</span></span>
+                        </label>
+                    </fieldset>
+                    @error('booking_option')<p class="text-sm text-rose-700">{{ $message }}</p>@enderror
+                    <noscript><p class="text-xs text-slate-500">The selected option and total will be confirmed at checkout.</p><style>[data-booking-price-details], [data-charter-price-details], [data-booking-mobile-label], [data-booking-mobile-unit], [data-active-mobile-discount], [data-booking-mobile-quote] { display: none; }</style></noscript>
+                @endif
+                <div data-booking-price data-unit-price-usd="{{ $previewUnitPrice }}" data-regular-unit-price-usd="{{ $product['regular_price'] }}" data-pricing-tiers="{{ json_encode($product['pricing_tiers'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}" data-charter-rates="{{ json_encode($product['car_charter_rates'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}" class="rounded-xl bg-stone-50 p-4 text-sm" aria-live="polite">
+                    <div data-booking-price-details @if ($previewParticipants === false || $isCharter) hidden @endif>
                         @if ($product['pricing_tiers'])
                             <div data-booking-original-price-row @if ($previewPercentage === 0) hidden @endif class="flex justify-between gap-4 text-slate-600">
                                 <span>Original price per traveler</span>
@@ -259,10 +276,19 @@
                         </div>
                         <p class="mt-2 text-xs text-slate-500">The total is rounded after currency conversion.</p>
                     </div>
+                    @if ($product['car_charter_enabled'])
+                        <div data-charter-price-details @if ($previewParticipants === false || ! $isCharter) hidden @endif>
+                            <div class="flex justify-between gap-4 font-bold text-emerald-900">
+                                <span>Total price per vehicle</span>
+                                <x-price :amount="$charterPrice ?? '0.00'" :rate="$usdIdrRate" data-charter-total :hidden="$charterPrice === null" class="text-xl" />
+                            </div>
+                            <p data-charter-quote @if ($charterPrice !== null) hidden @endif class="mt-2 font-semibold text-amber-800">Price to be confirmed by our team</p>
+                        </div>
+                    @endif
                     <p data-booking-price-error @if ($previewParticipants !== false) hidden @endif class="text-rose-700">Enter a valid number of travelers to see the total.</p>
                     <noscript><p class="mt-2 text-xs text-slate-500">The total updates at checkout when you change the number of travelers.</p></noscript>
                 </div>
-                <button type="submit" class="w-full rounded-xl bg-emerald-900 px-5 py-4 font-bold text-white transition hover:bg-emerald-800">Check availability</button>
+                <button type="submit" class="w-full rounded-xl bg-emerald-900 px-5 py-4 font-bold text-white transition hover:bg-emerald-800">Checkout</button>
             </form>
         </aside>
     </section>
@@ -322,14 +348,18 @@
         <div class="flex items-center justify-between gap-4">
             <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                    <p class="text-xs text-slate-500">Price {{ $product['unit_label'] }}</p>
+                    <p data-booking-mobile-label class="text-xs text-slate-500">{{ $isCharter ? 'Price per vehicle' : 'Price '.$product['unit_label'] }}</p>
                     @if ($product['pricing_tiers'])
-                        <span data-active-mobile-discount @if ($previewPercentage === 0) hidden @endif class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-emerald-950">
+                        <span data-active-mobile-discount @if ($previewPercentage === 0 || $isCharter) hidden @endif class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-emerald-950">
                             {{ rtrim(rtrim(number_format($previewPercentage, 2, '.', ''), '0'), '.') }}% OFF
                         </span>
                     @endif
                 </div>
-                <x-price :amount="$previewUnitPrice" :rate="$usdIdrRate" data-booking-mobile-unit class="font-black text-emerald-900" />
+                <x-price :amount="$isCharter ? ($charterPrice ?? '0.00') : $previewUnitPrice" :rate="$usdIdrRate" data-booking-mobile-unit :hidden="$isCharter && $charterPrice === null" class="font-black text-emerald-900" />
+                @if ($product['car_charter_enabled'])
+                    <p data-booking-mobile-quote @if (! $isCharter || $charterPrice !== null) hidden @endif class="text-sm font-bold text-amber-800">Price to be confirmed</p>
+                    <noscript><p class="text-sm font-bold text-emerald-900">See price at checkout</p></noscript>
+                @endif
             </div>
             <a href="#booking" class="rounded-xl bg-emerald-900 px-5 py-3 text-sm font-bold text-white">Select date</a>
         </div>

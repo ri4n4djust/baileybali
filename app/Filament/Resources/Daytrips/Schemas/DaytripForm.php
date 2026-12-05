@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Daytrips\Schemas;
 use App\Models\Destination;
 use App\Models\TourActivity;
 use App\Support\MediaUrl;
+use Closure;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\MorphToSelect;
 use Filament\Forms\Components\MorphToSelect\Type;
@@ -89,6 +90,60 @@ class DaytripForm
                             ->columns(3)
                             ->addActionLabel('Tambah Tingkat Diskon')
                             ->reorderable()
+                            ->collapsible()
+                            ->columnSpanFull(),
+                        Toggle::make('car_charter_enabled')
+                            ->label('Offer car charter only')
+                            ->helperText('Includes car, driver, fuel, and mineral water. Tickets and activities are excluded.')
+                            ->default(false)
+                            ->live(),
+                        Repeater::make('car_charter_rates')
+                            ->label('Car charter prices by traveler count')
+                            ->helperText('Enter the total price per vehicle in USD. Unlisted traveler counts require a quote.')
+                            ->default([])
+                            ->visible(fn (Get $get): bool => (bool) $get('car_charter_enabled'))
+                            ->schema([
+                                TextInput::make('min_people')
+                                    ->label('Minimum travelers')
+                                    ->numeric()->integer()->minValue(1)->maxValue(30)->required(),
+                                TextInput::make('max_people')
+                                    ->label('Maximum travelers')
+                                    ->numeric()->integer()->minValue(1)->maxValue(30)->required(),
+                                TextInput::make('price')
+                                    ->label('Price per vehicle')
+                                    ->numeric()->minValue(0)->maxValue(9999999999.99)->step(0.01)->prefix('USD')->required(),
+                            ])
+                            ->rules([
+                                fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                    if (! is_array($value)) {
+                                        return;
+                                    }
+
+                                    $ranges = [];
+                                    foreach ($value as $rate) {
+                                        if (! is_array($rate) || ! isset($rate['min_people'], $rate['max_people'])) {
+                                            continue;
+                                        }
+                                        $min = (int) $rate['min_people'];
+                                        $max = (int) $rate['max_people'];
+                                        if ($min > $max) {
+                                            $fail('The minimum travelers must not exceed the maximum.');
+
+                                            return;
+                                        }
+                                        foreach ($ranges as [$otherMin, $otherMax]) {
+                                            if ($min <= $otherMax && $max >= $otherMin) {
+                                                $fail('Car charter traveler ranges must not overlap.');
+
+                                                return;
+                                            }
+                                        }
+                                        $ranges[] = [$min, $max];
+                                    }
+                                },
+                            ])
+                            ->columns(3)
+                            ->addActionLabel('Add car charter price')
                             ->collapsible()
                             ->columnSpanFull(),
                         RichEditor::make('description')

@@ -95,6 +95,8 @@ class BookableProductCatalog
      *     regular_price: string,
      *     has_discount: bool,
      *     pricing_tiers: array,
+     *     car_charter_enabled: bool,
+     *     car_charter_rates: array,
      *     unit_label: string,
      *     max_participants: int,
      *     inclusions: array,
@@ -187,6 +189,10 @@ class BookableProductCatalog
             'regular_price' => $regularPrice,
             'has_discount' => $pricingTiers !== [],
             'pricing_tiers' => $pricingTiers,
+            'car_charter_enabled' => $product instanceof Daytrip && $product->car_charter_enabled,
+            'car_charter_rates' => $product instanceof Daytrip && $product->car_charter_enabled
+                ? collect($product->car_charter_rates ?? [])->sortBy('min_people')->values()->all()
+                : [],
             'unit_label' => $product instanceof AirportTransfer ? 'per vehicle' : 'per person',
             'max_participants' => $product instanceof AirportTransfer ? max(1, (int) $product->max_passengers) : 30,
             'inclusions' => $product instanceof AirportTransfer ? [] : ($product->inclusions ?? []),
@@ -232,6 +238,18 @@ class BookableProductCatalog
         );
 
         return $this->currencyConverter->fromMinorUnits($discountedPriceInCents);
+    }
+
+    public function carCharterPrice(Daytrip $daytrip, int $participants): ?string
+    {
+        $rate = collect($daytrip->car_charter_rates ?? [])
+            ->sortBy('min_people')
+            ->first(fn (array $rate): bool => $participants >= (int) $rate['min_people']
+                && $participants <= (int) $rate['max_people']);
+
+        return $rate === null ? null : $this->currencyConverter->fromMinorUnits(
+            $this->currencyConverter->toMinorUnits((string) $rate['price']),
+        );
     }
 
     public function type(TourActivity|Daytrip|AirportTransfer $product): string

@@ -28,34 +28,35 @@
                 @endif
             </div>
 
-            <nav
-                data-table-of-contents
-                aria-label="Table of contents"
-                class="sticky top-[65px] z-40 mt-6 w-full min-w-0 overflow-hidden border-y border-white/15 bg-emerald-950/95 py-1.5 backdrop-blur md:top-0"
-            >
-                <div
-                    data-toc-track
-                    class="flex w-full max-w-full touch-pan-x snap-x snap-mandatory items-center gap-1 overflow-x-auto overscroll-x-contain overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                    <a data-toc-link href="#overview" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Overview</a>
-                    @if ($descriptionHtml)
-                        <a data-toc-link href="#description" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Description</a>
-                    @endif
-                    @if ($destination->gallery)
-                        <a data-toc-link href="#gallery" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Gallery</a>
-                    @endif
-                    @if ($activities->isNotEmpty() || $daytrips->isNotEmpty())
-                        <a data-toc-link href="#experiences" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Recommended Experiences</a>
-                    @endif
-                    @if ($transfers->isNotEmpty())
-                        <a data-toc-link href="#transfers" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Transfers</a>
-                    @endif
-                </div>
-            </nav>
+            
         </div>
     </section>
 
     <main class="mx-auto w-full max-w-7xl min-w-0 px-5 py-12 lg:px-8 lg:py-16">
+        <nav
+            data-table-of-contents
+            aria-label="Table of contents"
+            class="sticky top-[65px] z-40 mt-6 w-full min-w-0 overflow-hidden border-y border-white/15 bg-emerald-950/95 py-1.5 backdrop-blur md:top-0"
+        >
+            <div
+                data-toc-track
+                class="flex w-full max-w-full touch-pan-x snap-x snap-mandatory items-center gap-1 overflow-x-auto overscroll-x-contain overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+                <a data-toc-link href="#overview" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Overview</a>
+                @if ($descriptionHtml)
+                    <a data-toc-link href="#description" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Description</a>
+                @endif
+                @if ($destination->gallery)
+                    <a data-toc-link href="#gallery" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Gallery</a>
+                @endif
+                @if ($activities->isNotEmpty() || $daytrips->isNotEmpty())
+                    <a data-toc-link href="#experiences" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Recommended Experiences</a>
+                @endif
+                @if ($transfers->isNotEmpty())
+                    <a data-toc-link href="#transfers" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Transfers</a>
+                @endif
+            </div>
+        </nav>
         @if ($descriptionHtml)
             <section id="description" class="scroll-mt-28">
                 <div class="rich-text max-w-4xl text-slate-700">{!! $descriptionHtml !!}</div>

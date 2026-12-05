@@ -7,7 +7,17 @@
 
 @section('content')
     <section class="relative overflow-hidden bg-emerald-950 text-white">
-        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-700/70 via-emerald-950 to-emerald-950"></div>
+        <div class="absolute inset-0" data-hero-slideshow aria-hidden="true">
+            @foreach ($slideImages as $image)
+                <img
+                    src="{{ $image }}"
+                    alt=""
+                    data-hero-slide
+                    class="absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none {{ $loop->first ? 'opacity-100' : 'opacity-0' }}"
+                >
+            @endforeach
+        </div>
+        <div class="absolute inset-0 bg-gradient-to-r from-emerald-950/90 via-emerald-950/75 to-emerald-950/60"></div>
         <div class="relative mx-auto grid max-w-7xl gap-10 px-5 py-20 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-8 lg:py-28">
             <div>
                 <p class="mb-5 text-sm font-bold uppercase tracking-[0.25em] text-emerald-300">Explore Bali your way</p>
@@ -79,6 +89,11 @@
                 </div>
             </div>
         </div>
+        @if ($slideImages->count() > 1)
+            <button type="button" data-hero-slideshow-toggle class="absolute bottom-4 right-5 hidden rounded-full border border-white/40 bg-emerald-950/70 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:right-8">
+                Pause slideshow
+            </button>
+        @endif
     </section>
 
     @if ($recommendedDestinations->isNotEmpty())

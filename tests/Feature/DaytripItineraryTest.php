@@ -14,6 +14,38 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+test('daytrip charter rates can be saved but overlapping ranges are rejected', function () {
+    $this->actingAs(User::factory()->create());
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $form = [
+        'title' => 'Ubud Daytrip',
+        'slug' => 'ubud-charter-rates',
+        'price' => '50.00',
+        'is_active' => true,
+        'car_charter_enabled' => true,
+        'car_charter_rates' => [
+            ['min_people' => 1, 'max_people' => 3, 'price' => '45.00'],
+            ['min_people' => 3, 'max_people' => 5, 'price' => '70.00'],
+        ],
+        'items' => [['title' => 'Hotel pickup']],
+    ];
+
+    Livewire::test(CreateDaytrip::class)
+        ->fillForm($form)
+        ->call('create')
+        ->assertHasFormErrors(['car_charter_rates']);
+
+    $form['car_charter_rates'][1]['min_people'] = 4;
+    Livewire::test(CreateDaytrip::class)
+        ->fillForm($form)
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $daytrip = Daytrip::query()->where('slug', 'ubud-charter-rates')->firstOrFail();
+    expect($daytrip->car_charter_enabled)->toBeTrue()
+        ->and($daytrip->car_charter_rates)->toHaveCount(2);
+});
+
 test('a daytrip can contain text and linked itinerary items in order', function () {
     $this->actingAs(User::factory()->create());
     Filament::setCurrentPanel(Filament::getPanel('admin'));

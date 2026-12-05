@@ -19,6 +19,8 @@ class Daytrip extends Model
         'description',
         'price',
         'pricing_tiers',
+        'car_charter_enabled',
+        'car_charter_rates',
         'inclusions',
         'exclusions',
         'thumbnail',
@@ -34,6 +36,8 @@ class Daytrip extends Model
             'gallery' => 'array',
             'price' => 'decimal:2',
             'pricing_tiers' => 'array',
+            'car_charter_enabled' => 'boolean',
+            'car_charter_rates' => 'array',
             'is_active' => 'boolean',
         ];
     }

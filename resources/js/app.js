@@ -68,6 +68,38 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastScrollPosition = window.scrollY;
     let scrollFrameRequested = false;
 
+    const heroSlides = document.querySelectorAll('[data-hero-slide]');
+    const heroSlideshowToggle = document.querySelector('[data-hero-slideshow-toggle]');
+
+    if (heroSlides.length > 1 && heroSlideshowToggle) {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let currentSlide = 0;
+        let slideshowTimer = null;
+
+        const setSlideshowPlaying = (playing) => {
+            window.clearInterval(slideshowTimer);
+            slideshowTimer = null;
+            heroSlideshowToggle.textContent = playing ? 'Pause slideshow' : 'Play slideshow';
+
+            if (playing) {
+                slideshowTimer = window.setInterval(() => {
+                    heroSlides[currentSlide].classList.replace('opacity-100', 'opacity-0');
+                    currentSlide = (currentSlide + 1) % heroSlides.length;
+                    heroSlides[currentSlide].classList.replace('opacity-0', 'opacity-100');
+                }, 5000);
+            }
+        };
+
+        heroSlideshowToggle.classList.remove('hidden');
+        heroSlideshowToggle.addEventListener('click', () => setSlideshowPlaying(slideshowTimer === null));
+        reducedMotion.addEventListener('change', (event) => {
+            if (event.matches) {
+                setSlideshowPlaying(false);
+            }
+        });
+        setSlideshowPlaying(!reducedMotion.matches);
+    }
+
     if (currencies.includes(savedCurrency)) {
         activeCurrency = savedCurrency;
     }
@@ -81,6 +113,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const unitPriceInCents = Math.round(Number(bookingPrice.dataset.unitPriceUsd) * 100);
         const regularUnitPriceInCents = Math.round(Number(bookingPrice.dataset.regularUnitPriceUsd) * 100);
         const pricingTiers = JSON.parse(bookingPrice.dataset.pricingTiers || '[]');
+        const charterRates = JSON.parse(bookingPrice.dataset.charterRates || '[]');
+        const bookingOptions = document.querySelectorAll('input[name="booking_option"]');
+        const charterDetails = bookingPrice.querySelector('[data-charter-price-details]');
+        const charterTotal = bookingPrice.querySelector('[data-charter-total]');
+        const charterQuote = bookingPrice.querySelector('[data-charter-quote]');
         const discountedUnit = bookingPrice.querySelector('[data-booking-discounted-unit]');
         const regularUnit = bookingPrice.querySelector('[data-booking-regular-unit]');
         const originalPriceRow = bookingPrice.querySelector('[data-booking-original-price-row]');
@@ -90,16 +127,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeMobileDiscount = document.querySelector('[data-active-mobile-discount]');
         const discountTierElements = document.querySelectorAll('[data-discount-tier]');
         const mobileUnit = document.querySelector('[data-booking-mobile-unit]');
+        const mobileLabel = document.querySelector('[data-booking-mobile-label]');
+        const mobileQuote = document.querySelector('[data-booking-mobile-quote]');
 
         const updateBookingPrice = () => {
             const count = Number(participants.value);
             const valid = /^[1-9]\d*$/.test(participants.value) && participants.validity.valid && Number.isInteger(count);
+            const isCharter = document.querySelector('input[name="booking_option"]:checked')?.value === 'car_charter';
+            const charterRate = valid ? charterRates.find((item) => count >= Number(item.min_people) && count <= Number(item.max_people)) : null;
 
-            details.hidden = !valid;
+            details.hidden = !valid || isCharter;
             error.hidden = valid;
+            if (charterDetails) charterDetails.hidden = !valid || !isCharter;
+            if (mobileUnit) mobileUnit.hidden = !valid || (isCharter && !charterRate);
+            if (mobileQuote) mobileQuote.hidden = !valid || !isCharter || Boolean(charterRate);
+            if (mobileLabel) mobileLabel.textContent = isCharter ? 'Price per vehicle' : 'Price per person';
+            if (activeMobileDiscount && (!valid || isCharter)) activeMobileDiscount.hidden = true;
 
             if (!valid) {
                 return;
+            }
+
+            if (charterTotal && charterQuote) {
+                charterTotal.hidden = !charterRate;
+                charterQuote.hidden = Boolean(charterRate);
+                if (charterRate) {
+                    charterTotal.dataset.priceUsd = (Math.round(Number(charterRate.price) * 100) / 100).toFixed(2);
+                    delete charterTotal.dataset.priceIdr;
+                    charterTotal.textContent = formatCurrency(charterTotal.dataset.priceUsd);
+                }
             }
 
             travelerCount.textContent = count;
@@ -125,9 +181,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (mobileUnit) {
-                mobileUnit.dataset.priceUsd = (currentUnitPriceInCents / 100).toFixed(2);
-                delete mobileUnit.dataset.priceIdr;
-                mobileUnit.textContent = formatCurrency(mobileUnit.dataset.priceUsd);
+                if (!isCharter || charterRate) {
+                    mobileUnit.dataset.priceUsd = isCharter
+                        ? (Math.round(Number(charterRate.price) * 100) / 100).toFixed(2)
+                        : (currentUnitPriceInCents / 100).toFixed(2);
+                    delete mobileUnit.dataset.priceIdr;
+                    mobileUnit.textContent = formatCurrency(mobileUnit.dataset.priceUsd);
+                }
             }
 
             if (regularUnit) {
@@ -142,7 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (originalTotalRow) originalTotalRow.hidden = !hasDiscount;
 
             if (activeMobileDiscount) {
-                activeMobileDiscount.hidden = !hasDiscount;
+                activeMobileDiscount.hidden = !hasDiscount || isCharter;
                 if (hasDiscount) {
                     activeMobileDiscount.textContent = `${Number(percentage).toString().replace(/\.0$/, '')}% OFF`;
                 }
@@ -171,6 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         participants.addEventListener('input', updateBookingPrice);
+        bookingOptions.forEach((option) => option.addEventListener('change', updateBookingPrice));
         updateBookingPrice();
     }
 

@@ -30,6 +30,12 @@ class OrderForm
                             ->label('Product')
                             ->disabled()
                             ->dehydrated(false),
+                        TextInput::make('booking_option')
+                            ->label('Booking Option')
+                            ->formatStateUsing(fn (?string $state): ?string => Order::BOOKING_OPTIONS[$state] ?? $state)
+                            ->placeholder('Not applicable')
+                            ->disabled()
+                            ->dehydrated(false),
                         TextInput::make('service_date')
                             ->label('Service Date')
                             ->disabled()
@@ -45,16 +51,19 @@ class OrderForm
                         TextInput::make('unit_price')
                             ->label('Unit Price')
                             ->prefix('USD')
+                            ->placeholder('Awaiting confirmation')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('total_amount')
                             ->label('Total')
                             ->prefix('USD')
+                            ->placeholder('Awaiting confirmation')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('deposit_amount')
                             ->label('30% Deposit Amount')
                             ->prefix('USD')
+                            ->placeholder('Awaiting confirmation')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('payment_option')

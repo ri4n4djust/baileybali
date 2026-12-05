@@ -22,6 +22,12 @@
                     <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Product</dt>
                     <dd class="mt-1 font-bold">{{ $order->product_name }}</dd>
                 </div>
+                @if ($order->booking_option)
+                    <div>
+                        <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Booking option</dt>
+                        <dd class="mt-1 font-bold">{{ \App\Models\Order::BOOKING_OPTIONS[$order->booking_option] }}</dd>
+                    </div>
+                @endif
                 <div>
                     <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Service date</dt>
                     <dd class="mt-1 font-bold">{{ $order->service_date->format('d M Y') }}</dd>
@@ -32,7 +38,7 @@
                 </div>
                 <div>
                     <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Total</dt>
-                    <dd class="mt-1 font-black"><x-price :amount="$order->total_amount" :rate="$usdIdrRate" /></dd>
+                    <dd class="mt-1 font-black">@if ($order->total_amount !== null)<x-price :amount="$order->total_amount" :rate="$usdIdrRate" />@else Price to be confirmed by our team @endif</dd>
                 </div>
                 <div>
                     <dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Payment option</dt>

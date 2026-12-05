@@ -28,7 +28,9 @@ class OrdersTable
                     ->description(fn (Order $record): string => $record->customer_phone),
                 TextColumn::make('product_name')
                     ->label('Product')
-                    ->description(fn (Order $record): string => Order::PRODUCT_TYPE_LABELS[$record->product_type] ?? $record->product_type)
+                    ->description(fn (Order $record): string => $record->booking_option
+                        ? (Order::BOOKING_OPTIONS[$record->booking_option] ?? $record->booking_option)
+                        : (Order::PRODUCT_TYPE_LABELS[$record->product_type] ?? $record->product_type))
                     ->searchable(),
                 TextColumn::make('service_date')
                     ->label('Service Date')
@@ -40,6 +42,7 @@ class OrdersTable
                 TextColumn::make('total_amount')
                     ->label('Total')
                     ->money('USD', locale: 'en', decimalPlaces: 2)
+                    ->placeholder('Awaiting confirmation')
                     ->sortable(),
                 TextColumn::make('order_status')
                     ->label('Order Status')

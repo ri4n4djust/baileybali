@@ -5,6 +5,7 @@ use App\Models\Daytrip;
 use App\Models\Destination;
 use App\Models\Order;
 use App\Models\TourActivity;
+use App\Services\BookingAlertMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -177,6 +178,150 @@ test('availability submits directly to checkout with the selected date and disco
         ->assertSee('name="customer_name"', false)
         ->assertSee('name="service_date" value="'.$date.'"', false)
         ->assertSee('name="participants" value="2"', false);
+});
+
+test('a configured day trip offers charter prices per vehicle and stores the selected option', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Daytrip',
+        'slug' => 'ubud-charter',
+        'price' => '25.00',
+        'car_charter_enabled' => true,
+        'car_charter_rates' => [
+            ['min_people' => 1, 'max_people' => 2, 'price' => '45.00'],
+            ['min_people' => 3, 'max_people' => 5, 'price' => '70.00'],
+        ],
+        'is_active' => true,
+    ]);
+    $selection = [
+        'type' => 'daytrip',
+        'slug' => $daytrip->slug,
+        'service_date' => now()->addDay()->toDateString(),
+        'participants' => 3,
+    ];
+
+    $this->get(route('products.show', $selection))
+        ->assertOk()
+        ->assertSeeInOrder(['Number of travelers', 'Choose your trip', 'Day Trip', 'Car Charter Only', 'Checkout'])
+        ->assertSee('name="booking_option" value="daytrip"', false)
+        ->assertSee('name="booking_option" value="car_charter"', false)
+        ->assertSee('data-price-usd="70.00"', false)
+        ->assertSee('Entrance tickets and activities are not included.');
+
+    $this->get(route('orders.create', $selection))
+        ->assertOk()
+        ->assertSee('Checkout')
+        ->assertSee('data-price-usd="75.00"', false)
+        ->assertDontSee('Choose your trip');
+
+    $this->get(route('orders.create', $selection + ['booking_option' => 'car_charter']))
+        ->assertOk()
+        ->assertSee('Car Charter Only')
+        ->assertSee('data-price-usd="70.00"', false)
+        ->assertSee('booking_option=car_charter', false)
+        ->assertSee('name="booking_option" value="car_charter"', false);
+
+    $this->get(route('products.show', $selection + ['booking_option' => 'car_charter']))
+        ->assertOk()
+        ->assertSee('name="booking_option" value="car_charter" checked', false)
+        ->assertSee('data-price-usd="70.00"', false);
+
+    $this->get(route('orders.create', $selection + ['booking_option' => 'daytrip']))
+        ->assertOk()
+        ->assertSee('data-price-usd="75.00"', false)
+        ->assertSee('name="booking_option" value="daytrip"', false);
+
+    $this->post(route('orders.store', $selection), [
+        'service_date' => $selection['service_date'],
+        'participants' => 3,
+        'booking_option' => 'car_charter',
+        'customer_name' => 'Ayu Guest',
+        'customer_phone' => '+628123456789',
+        'payment_option' => 'deposit',
+        'total_amount' => '1.00',
+    ])->assertRedirect(route('orders.confirmation'));
+
+    $order = Order::query()->firstOrFail();
+    expect($order->booking_option)->toBe('car_charter')
+        ->and($order->quantity)->toBe(1)
+        ->and($order->unit_price)->toBe('70.00')
+        ->and($order->total_amount)->toBe('70.00')
+        ->and($order->deposit_amount)->toBe('21.00');
+    expect(app(BookingAlertMessage::class)->lines('Order (daytrip)', $order->order_number))
+        ->toContain('Booking option: Car Charter Only', 'Total: USD 70.00');
+
+    $this->get(route('orders.confirmation'))
+        ->assertOk()
+        ->assertSee('Car Charter Only')
+        ->assertSee('data-price-usd="70.00"', false);
+});
+
+test('charter without a matching rate is booked as a quote with payment later', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Daytrip',
+        'slug' => 'ubud-quote',
+        'price' => '25.00',
+        'car_charter_enabled' => true,
+        'car_charter_rates' => [['min_people' => 1, 'max_people' => 2, 'price' => '45.00']],
+        'is_active' => true,
+    ]);
+    $selection = [
+        'type' => 'daytrip', 'slug' => $daytrip->slug,
+        'service_date' => now()->addDay()->toDateString(),
+        'participants' => 3, 'booking_option' => 'car_charter',
+    ];
+
+    $this->get(route('products.show', $selection))
+        ->assertOk()
+        ->assertSee('Price to be confirmed by our team');
+
+    $this->get(route('orders.create', $selection))
+        ->assertOk()
+        ->assertSee('Price to be confirmed by our team')
+        ->assertDontSee('Pay a 30% deposit');
+
+    $input = [
+        'service_date' => $selection['service_date'],
+        'participants' => 3,
+        'booking_option' => 'car_charter',
+        'customer_name' => 'Ayu Guest',
+        'customer_phone' => '+628123456789',
+        'payment_option' => 'deposit',
+    ];
+    $this->post(route('orders.store', $selection), $input)->assertSessionHasErrors('payment_option');
+    $this->assertDatabaseCount('orders', 0);
+
+    $input['payment_option'] = 'pay_later';
+    $this->post(route('orders.store', $selection), $input)->assertRedirect(route('orders.confirmation'));
+    $order = Order::query()->firstOrFail();
+    expect($order->unit_price)->toBeNull()
+        ->and($order->total_amount)->toBeNull()
+        ->and($order->deposit_amount)->toBeNull()
+        ->and($order->payment_option)->toBe('pay_later');
+    expect(app(BookingAlertMessage::class)->lines('Order (daytrip)', $order->order_number))
+        ->toContain('Booking option: Car Charter Only', 'Total: awaiting confirmation');
+    $this->get(route('orders.confirmation'))->assertOk()->assertSee('Price to be confirmed by our team');
+});
+
+test('disabled charter cannot be selected in checkout or submitted', function () {
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Ubud Daytrip', 'slug' => 'no-charter', 'price' => '25.00', 'is_active' => true,
+    ]);
+    $selection = [
+        'type' => 'daytrip', 'slug' => $daytrip->slug,
+        'service_date' => now()->addDay()->toDateString(),
+        'participants' => 1, 'booking_option' => 'car_charter',
+    ];
+
+    $this->get(route('orders.create', $selection))->assertSessionHasErrors('booking_option');
+    $this->post(route('orders.store', $selection), [
+        'service_date' => $selection['service_date'],
+        'participants' => 1,
+        'booking_option' => 'car_charter',
+        'customer_name' => 'Ayu Guest',
+        'customer_phone' => '+628123456789',
+        'payment_option' => 'pay_later',
+    ])->assertSessionHasErrors('booking_option');
+    $this->assertDatabaseCount('orders', 0);
 });
 
 test('availability and checkout reject invalid dates and traveler counts', function () {

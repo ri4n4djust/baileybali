@@ -41,9 +41,16 @@ class BookingAlertMessage
                 'Product: '.$booking->product_name,
                 'Date: '.$booking->service_date->format('d M Y'),
                 'Travelers: '.$booking->participants,
-                'Total: USD '.$booking->total_amount,
-                'Payment option: '.(Order::PAYMENT_OPTIONS[$booking->payment_option] ?? $booking->payment_option),
             ];
+
+            if ($booking->booking_option !== null) {
+                $lines[] = 'Booking option: '.(Order::BOOKING_OPTIONS[$booking->booking_option] ?? $booking->booking_option);
+            }
+            if ($booking->booking_option === 'car_charter') {
+                $lines[] = 'Includes: car, driver, fuel, and mineral water; excludes entrance tickets and activities. Follows the day trip itinerary.';
+            }
+            $lines[] = $booking->total_amount === null ? 'Total: awaiting confirmation' : 'Total: USD '.$booking->total_amount;
+            $lines[] = 'Payment option: '.(Order::PAYMENT_OPTIONS[$booking->payment_option] ?? $booking->payment_option);
 
             if ($booking->payment_option === 'deposit') {
                 $lines[] = 'Deposit: USD '.$booking->deposit_amount;

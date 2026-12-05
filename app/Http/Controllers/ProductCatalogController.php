@@ -13,6 +13,7 @@ use App\Support\MediaUrl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
@@ -22,6 +23,11 @@ class ProductCatalogController extends Controller
     {
         $currencyRates = $currencyConverter->rates();
         $products = $catalog->activeProducts();
+        $slideImages = collect(Storage::disk('public')->files('slide'))
+            ->filter(fn (string $path): bool => in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'], true))
+            ->sort()
+            ->map(fn (string $path): string => Storage::disk('public')->url($path))
+            ->values();
         $recommendedDestinations = Destination::query()
             ->where('is_active', true)
             ->orderByDesc('is_featured')
@@ -40,6 +46,7 @@ class ProductCatalogController extends Controller
 
         return view('catalog.index', [
             'products' => $products->take(6),
+            'slideImages' => $slideImages,
             'recommendedDestinations' => $recommendedDestinations,
             'searchSuggestions' => $products
                 ->pluck('title')
@@ -187,19 +194,29 @@ class ProductCatalogController extends Controller
             return redirect()->route('transfers.index');
         }
 
-        $product = $catalog->present($catalog->findActive($type, $slug), $type);
+        $bookable = $catalog->findActive($type, $slug);
+        $product = $catalog->present($bookable, $type);
         $currencyRates = $currencyConverter->rates();
         $filters = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'service_date' => ['required_with:check_availability', 'nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'participants' => ['required_with:check_availability', 'nullable', 'integer', 'min:1', 'max:'.$product['max_participants']],
             'check_availability' => ['nullable', 'in:1'],
+            'booking_option' => ['nullable', 'in:daytrip,car_charter'],
+        ]);
+
+        $participants = filter_var(old('participants', $filters['participants'] ?? 1), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => $product['max_participants']],
         ]);
 
         return view('catalog.show', [
             'product' => $product,
             'selectedDate' => $filters['service_date'] ?? $filters['date'] ?? '',
             'selectedParticipants' => $filters['participants'] ?? 1,
+            'selectedBookingOption' => $product['car_charter_enabled'] ? ($filters['booking_option'] ?? 'daytrip') : 'daytrip',
+            'charterPrice' => $bookable instanceof Daytrip && $bookable->car_charter_enabled && $participants !== false
+                ? $catalog->carCharterPrice($bookable, $participants)
+                : null,
             'currencyRates' => $currencyRates,
             'usdIdrRate' => $currencyRates['IDR'],
         ]);

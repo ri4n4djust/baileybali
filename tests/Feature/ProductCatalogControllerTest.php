@@ -6,6 +6,7 @@ use App\Models\Destination;
 use App\Models\TourActivity;
 use App\Services\BookableProductCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -100,6 +101,31 @@ test('the home page renders the catalog search modal', function () {
         ->assertSee('data-catalog-search-dialog', false)
         ->assertSee('data-open-catalog-search', false)
         ->assertSee(route('catalog.all'), false);
+});
+
+test('the home page displays images from the public slide folder', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('slide/2.webp', 'image');
+    Storage::disk('public')->put('slide/1.JPG', 'image');
+    Storage::disk('public')->put('slide/notes.txt', 'not an image');
+    Storage::disk('public')->put('slide/nested/3.jpg', 'image');
+
+    $this->get(route('catalog.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['/storage/slide/1.JPG', '/storage/slide/2.webp'], false)
+        ->assertDontSee('/storage/slide/notes.txt', false)
+        ->assertDontSee('/storage/slide/nested/3.jpg', false)
+        ->assertSee('data-hero-slideshow-toggle', false);
+});
+
+test('the home page keeps its fallback background without slide images', function () {
+    Storage::fake('public');
+
+    $this->get(route('catalog.index'))
+        ->assertOk()
+        ->assertSee('bg-emerald-950', false)
+        ->assertDontSee('data-hero-slide ', false)
+        ->assertDontSee('data-hero-slideshow-toggle', false);
 });
 
 test('the complete catalog filters experiences by keyword and retains the travel date', function () {

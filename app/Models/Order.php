@@ -14,6 +14,11 @@ class Order extends Model
 
     public const DEPOSIT_PERCENT = 30;
 
+    public const BOOKING_OPTIONS = [
+        'daytrip' => 'Day Trip',
+        'car_charter' => 'Car Charter Only',
+    ];
+
     public const PRODUCT_TYPE_LABELS = [
         'tour-activity' => 'Tour Activity',
         'daytrip' => 'Day Trip',
@@ -44,6 +49,7 @@ class Order extends Model
         'product_type',
         'product_id',
         'product_name',
+        'booking_option',
         'service_date',
         'participants',
         'quantity',
