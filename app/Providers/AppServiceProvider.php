@@ -10,6 +10,7 @@ use Illuminate\Support\ServiceProvider;
 use Rankbeam\Seo\Filament\Forms\SEOFields;
 use Rankbeam\Seo\Filament\Support\SEOPreviewData;
 use Rankbeam\Seo\Models\SEOMeta;
+use Illuminate\Support\Facades\URL; // <-- Tambahkan import ini
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -70,6 +71,10 @@ class AppServiceProvider extends ServiceProvider
                 self::deleteSeoMediaPath($meta->og_image);
             }
         });
+        // Paksa semua URL menggunakan HTTPS jika diakses lewat proxy/domain live
+        if (str_contains(config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 
     private static function deleteSeoMediaPath(string $path): void
