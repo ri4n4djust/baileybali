@@ -24,6 +24,7 @@ class AirportTransferBooking extends Model
     ];
 
     protected $fillable = [
+        'customer_id',
         'booking_number',
         'airport_transfer_id',
         'transfer_area_rate_id',

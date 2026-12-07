@@ -68,8 +68,8 @@
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="customer_email" class="mb-1.5 block text-sm font-semibold">Email (optional)</label>
-                        <input id="customer_email" name="customer_email" type="email" value="{{ old('customer_email') }}" maxlength="255" autocomplete="email" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
+                        <label for="customer_email" class="mb-1.5 block text-sm font-semibold">Email</label>
+                        <input id="customer_email" name="customer_email" type="email" value="{{ old('customer_email') }}" maxlength="255" autocomplete="email" required class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100">
                         @error('customer_email')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                     </div>
                     <div>

@@ -51,6 +51,10 @@
                 </div>
             </dl>
 
+            @guest('customer')
+                <p class="mt-6 text-sm text-slate-600">Use your booking email to <a class="font-semibold text-emerald-800 underline" href="{{ route('customer.password.request') }}">set your account password</a>. After signing in, you can add this booking to your account using its booking number.</p>
+            @endguest
+
             <a href="{{ route('transfers.index') }}" class="mt-8 inline-flex rounded-full bg-emerald-900 px-6 py-3 font-bold text-white transition hover:bg-emerald-800">Browse transfers</a>
         </div>
     </section>

@@ -21,6 +21,16 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Customer accounts
+
+Customer accounts are separate from admin users. A guest booking requires an email and creates a passwordless customer account if one does not already exist. The guest can use Forgot password to set a password through the booking email. Bookings made while signed in appear in the account; guest bookings may be claimed using a time-limited link sent to the email recorded on the booking. Contact an administrator if no email is recorded.
+
+On the login page, customers can track an order or transfer without signing in using its number and booking email. The result shows only the service, date, and status. Bookings without a recorded email cannot be tracked this way. Tracking is limited to five attempts per minute per IP; configure trusted proxies correctly when deploying behind a proxy or CDN.
+
+After running migrations, run `php artisan bookings:provision-customers` to create passwordless accounts for existing bookings with valid emails. This command is safe to rerun, does not overwrite existing customer accounts or send email, and reports bookings with missing or invalid emails. It does not automatically attach booking history; guests must claim each booking through its confirmation link.
+
+Run migrations during deployment. Configure a working mail transport for password resets and booking claims. For Google login, create a Google Cloud OAuth web application and add the HTTPS callback URL `https://your-domain/login/google/callback` to its authorized redirect URIs. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in the server environment, refresh the configuration cache, and keep the client secret private. Google login is disabled until all three settings are present. Existing email/password accounts are not automatically linked to Google accounts.
+
 ## Booking alerts
 
 New orders and transfer bookings can notify two email addresses and two Telegram chats. Email and Telegram contain booking details and the customer's name, email, phone number, and note; use only trusted recipients and private chats. Details reflect the booking when the worker sends the message, and a new booking does not imply a confirmed booking or payment.

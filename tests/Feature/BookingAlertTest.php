@@ -58,6 +58,7 @@ test('new orders enqueue one alert per recipient in the booking transaction', fu
 
     $this->post(route('orders.store', ['type' => 'daytrip', 'slug' => $daytrip->slug]), [
         'customer_name' => 'Guest',
+        'customer_email' => 'guest@example.com',
         'customer_phone' => '+628123456789',
         'service_date' => now()->addDay()->toDateString(),
         'participants' => 2,
@@ -105,6 +106,7 @@ test('new transfer bookings enqueue one alert per recipient', function () {
         'airport_transfer_id' => $transfer->id,
         'destination_place_id' => 'place-123',
         'customer_name' => 'Guest',
+        'customer_email' => 'guest@example.com',
         'customer_phone' => '+628123456789',
         'service_date' => now()->addDay()->toDateString(),
         'service_time' => '10:30',
@@ -180,6 +182,7 @@ test('booking is rolled back when the alert queue uses another database connecti
 
     $this->post(route('orders.store', ['type' => 'daytrip', 'slug' => $daytrip->slug]), [
         'customer_name' => 'Guest',
+        'customer_email' => 'guest@example.com',
         'customer_phone' => '+628123456789',
         'service_date' => now()->addDay()->toDateString(),
         'participants' => 1,

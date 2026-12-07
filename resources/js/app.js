@@ -55,6 +55,49 @@ window.BaileyCurrency = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    const accountTabs = document.querySelector('[data-account-tabs]');
+
+    if (accountTabs) {
+        const tabList = accountTabs.querySelector('[data-account-tab-list]');
+        const tabs = Array.from(accountTabs.querySelectorAll('[data-account-tab]'));
+        const panels = accountTabs.querySelectorAll('[data-account-panel]');
+        const selectTab = (name) => {
+            tabs.forEach((tab) => {
+                const selected = tab.dataset.accountTab === name;
+                tab.setAttribute('aria-selected', String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+            });
+            panels.forEach((panel) => {
+                panel.hidden = panel.dataset.accountPanel !== name;
+            });
+        };
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => selectTab(tab.dataset.accountTab));
+            tab.addEventListener('keydown', (event) => {
+                let nextIndex;
+                if (event.key === 'ArrowRight') {
+                    nextIndex = (index + 1) % tabs.length;
+                } else if (event.key === 'ArrowLeft') {
+                    nextIndex = (index - 1 + tabs.length) % tabs.length;
+                } else if (event.key === 'Home') {
+                    nextIndex = 0;
+                } else if (event.key === 'End') {
+                    nextIndex = tabs.length - 1;
+                } else {
+                    return;
+                }
+
+                event.preventDefault();
+                selectTab(tabs[nextIndex].dataset.accountTab);
+                tabs[nextIndex].focus();
+            });
+        });
+
+        selectTab(accountTabs.dataset.initialTab);
+        tabList.hidden = false;
+    }
+
     const selector = document.querySelector('[data-currency-switch]');
     const savedCurrency = localStorage.getItem(currencyStorageKey);
     const mobileHeader = document.querySelector('[data-mobile-auto-hide-header]');

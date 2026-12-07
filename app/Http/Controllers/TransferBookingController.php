@@ -6,6 +6,7 @@ use App\Models\AirportTransfer;
 use App\Models\AirportTransferBooking;
 use App\Services\BookingAlertDispatcher;
 use App\Services\CurrencyConverter;
+use App\Services\CustomerAccountProvisioner;
 use App\Services\GooglePlaces;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,7 +41,7 @@ class TransferBookingController extends Controller
             'origin_place_id' => [$needsOriginPlace ? 'required' : 'nullable', 'string', 'max:255'],
             'destination_place_id' => [$needsDestinationPlace ? 'required' : 'nullable', 'string', 'max:255'],
             'customer_name' => ['required', 'string', 'max:255'],
-            'customer_email' => ['nullable', 'email', 'max:255'],
+            'customer_email' => ['required', 'email', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:40'],
             'service_date' => ['required', 'date', 'after_or_equal:today'],
             'service_time' => ['required', 'date_format:H:i'],
@@ -123,6 +124,7 @@ class TransferBookingController extends Controller
         $destinationLongitude = $destinationPlace['longitude'] ?? ($needsDestinationPlace ? $transfer->destination_longitude : self::AIRPORT_LONGITUDE);
 
         $bookingData = [
+            'customer_id' => $request->user('customer')?->getAuthIdentifier(),
             'booking_number' => 'TR-'.now()->format('ymd').'-'.Str::upper(Str::random(8)),
             'airport_transfer_id' => $transfer->getKey(),
             'transfer_area_rate_id' => null,
@@ -148,12 +150,19 @@ class TransferBookingController extends Controller
             'unit_price' => $unitPrice,
             'flight_number' => $validated['flight_number'] ?? null,
             'customer_name' => $validated['customer_name'],
-            'customer_email' => $validated['customer_email'] ?? null,
+            'customer_email' => $validated['customer_email'],
             'customer_phone' => $validated['customer_phone'],
             'customer_note' => $validated['customer_note'] ?? null,
         ];
 
         $booking = DB::transaction(function () use ($bookingData, $bookingAlerts): AirportTransferBooking {
+            if ($bookingData['customer_id'] === null) {
+                app(CustomerAccountProvisioner::class)->provision(
+                    $bookingData['customer_name'],
+                    $bookingData['customer_email'],
+                    $bookingData['customer_phone'],
+                );
+            }
             $booking = AirportTransferBooking::query()->create($bookingData);
             $bookingAlerts->dispatch('Transfer', $booking->booking_number);
 

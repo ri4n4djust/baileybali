@@ -9,6 +9,7 @@ use App\Models\TourActivity;
 use App\Services\BookableProductCatalog;
 use App\Services\BookingAlertDispatcher;
 use App\Services\CurrencyConverter;
+use App\Services\CustomerAccountProvisioner;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,7 +71,7 @@ class OrderCheckoutController extends Controller
 
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
-            'customer_email' => ['nullable', 'email', 'max:255'],
+            'customer_email' => ['required', 'email', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:40'],
             'service_date' => ['required', 'date', 'after_or_equal:today'],
             'participants' => ['required', 'integer', 'min:1', 'max:'.$catalog->present($product, $type)['max_participants']],
@@ -99,6 +100,7 @@ class OrderCheckoutController extends Controller
         );
 
         $orderData = [
+            'customer_id' => $request->user('customer')?->getAuthIdentifier(),
             'order_number' => 'BT-'.now()->format('ymd').'-'.Str::upper(Str::random(8)),
             'product_type' => $type,
             'product_id' => $product->getKey(),
@@ -112,12 +114,19 @@ class OrderCheckoutController extends Controller
             'deposit_amount' => $depositAmountInCents === null ? null : $currencyConverter->fromMinorUnits($depositAmountInCents),
             'payment_option' => $validated['payment_option'],
             'customer_name' => $validated['customer_name'],
-            'customer_email' => $validated['customer_email'] ?? null,
+            'customer_email' => $validated['customer_email'],
             'customer_phone' => $validated['customer_phone'],
             'customer_note' => $validated['customer_note'] ?? null,
         ];
 
         $order = DB::transaction(function () use ($orderData, $bookingAlerts): Order {
+            if ($orderData['customer_id'] === null) {
+                app(CustomerAccountProvisioner::class)->provision(
+                    $orderData['customer_name'],
+                    $orderData['customer_email'],
+                    $orderData['customer_phone'],
+                );
+            }
             $order = Order::query()->create($orderData);
             $bookingAlerts->dispatch('Order ('.$order->product_type.')', $order->order_number);
 

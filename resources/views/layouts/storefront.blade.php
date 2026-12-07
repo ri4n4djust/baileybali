@@ -15,11 +15,11 @@
         data-mobile-auto-hide-header
         class="sticky top-0 z-50 border-b border-stone-200 bg-white transition-transform duration-300 ease-in-out motion-reduce:transition-none md:static md:z-auto md:transform-none"
     >
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-4 lg:px-8">
             <a href="{{ route('catalog.index') }}" class="text-xl font-black tracking-tight text-emerald-950">
                 {{ config('app.name', 'Bali Trip') }}
             </a>
-            <nav class="flex items-center gap-5 text-sm font-semibold text-slate-600">
+            <nav class="flex items-center gap-3 text-sm font-semibold text-slate-600 sm:gap-5">
                 <a href="{{ route('catalog.all') }}" class="transition hover:text-emerald-800">Packages</a>
                 <a href="{{ route('transfers.index') }}" class="transition hover:text-emerald-800">Transfers</a>
                 <a href="{{ route('catalog.index') }}#cara-pesan" class="hidden transition hover:text-emerald-800 sm:inline">How to Book</a>
@@ -30,6 +30,10 @@
                     <option value="AUD">AUD</option>
                     <option value="SGD">SGD</option>
                 </select>
+                <a href="{{ auth('customer')->check() ? route('customer.account') : route('login') }}" class="flex items-center gap-1 text-emerald-800 hover:text-emerald-950" aria-label="{{ auth('customer')->check() ? 'My account' : 'Login' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0v.75h-15v-.75Z"/></svg>
+                    <span class="hidden sm:inline">{{ auth('customer')->check() ? 'My Account' : 'Login' }}</span>
+                </a>
             </nav>
         </div>
     </header>

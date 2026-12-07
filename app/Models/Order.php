@@ -45,6 +45,7 @@ class Order extends Model
     ];
 
     protected $fillable = [
+        'customer_id',
         'order_number',
         'product_type',
         'product_id',

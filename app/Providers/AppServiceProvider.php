@@ -2,15 +2,20 @@
 
 namespace App\Providers;
 
+use App\Services\CurrencyConverter;
 use App\Support\MediaUrl;
 use App\Support\SiloSeoPreviewData;
 use Filament\Forms\Components\FileUpload;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Rankbeam\Seo\Filament\Forms\SEOFields;
 use Rankbeam\Seo\Filament\Support\SEOPreviewData;
 use Rankbeam\Seo\Models\SEOMeta;
-use Illuminate\Support\Facades\URL; // <-- Tambahkan import ini
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +37,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('booking-tracking', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        View::composer('customer.*', function (\Illuminate\View\View $view): void {
+            $rates = app(CurrencyConverter::class)->rates();
+            $view->with(['currencyRates' => $rates, 'usdIdrRate' => $rates['IDR']]);
+        });
+
         $mediaDisk = (string) config('filesystems.media_disk');
 
         config()->set('filament.default_filesystem_disk', $mediaDisk);

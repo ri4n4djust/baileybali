@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\BookingTrackingController;
+use App\Http\Controllers\CustomerAccountController;
+use App\Http\Controllers\CustomerAuthController;
+use App\Http\Controllers\CustomerBookingClaimController;
 use App\Http\Controllers\OrderCheckoutController;
 use App\Http\Controllers\ProductCatalogController;
 use App\Http\Controllers\ReviewRequestController;
@@ -36,3 +40,24 @@ Route::get('/r/{reviewRequest:token}', [ReviewRequestController::class, 'show'])
 Route::post('/r/{reviewRequest:token}', [ReviewRequestController::class, 'submit'])
     ->middleware('throttle:5,1')
     ->name('reviews.submit');
+
+Route::get('/login', [CustomerAuthController::class, 'login'])->name('login');
+Route::post('/login', [CustomerAuthController::class, 'authenticate'])->middleware('throttle:10,1')->name('customer.login');
+Route::post('/booking-tracking', BookingTrackingController::class)->middleware('throttle:booking-tracking')->name('booking-tracking');
+Route::get('/register', [CustomerAuthController::class, 'register'])->name('customer.register');
+Route::post('/register', [CustomerAuthController::class, 'store'])->middleware('throttle:10,1')->name('customer.register.store');
+Route::get('/login/google', [CustomerAuthController::class, 'googleRedirect'])->name('customer.google');
+Route::get('/login/google/callback', [CustomerAuthController::class, 'googleCallback'])->name('customer.google.callback');
+Route::get('/forgot-password', [CustomerAuthController::class, 'forgotPassword'])->name('customer.password.request');
+Route::post('/forgot-password', [CustomerAuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('customer.password.email');
+Route::get('/reset-password/{token}', [CustomerAuthController::class, 'resetPassword'])->name('customer.password.reset');
+Route::post('/reset-password', [CustomerAuthController::class, 'updatePassword'])->middleware('throttle:10,1')->name('customer.password.update');
+Route::middleware('auth:customer')->group(function () {
+    Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('customer.logout');
+    Route::get('/account', [CustomerAccountController::class, 'show'])->name('customer.account');
+    Route::patch('/account', [CustomerAccountController::class, 'update'])->name('customer.account.update');
+    Route::put('/account/password', [CustomerAccountController::class, 'password'])->name('customer.account.password');
+    Route::post('/account/claims', [CustomerBookingClaimController::class, 'request'])->middleware('throttle:5,1')->name('customer.claim.request');
+    Route::get('/account/claims/{type}/{id}', [CustomerBookingClaimController::class, 'show'])->middleware('signed:relative')->name('customer.claim.show');
+    Route::post('/account/claims/{type}/{id}', [CustomerBookingClaimController::class, 'confirm'])->middleware('signed:relative')->name('customer.claim.confirm');
+});
