@@ -109,6 +109,82 @@ test('password reset is scoped to customer accounts', function () {
     expect(Hash::check('new-password', $customer->fresh()->password))->toBeTrue();
 });
 
+test('password reset links unclaimed bookings matching the customer email', function () {
+    $customer = Customer::factory()->create(['email' => 'guest@example.com', 'password' => null]);
+    $otherCustomer = Customer::factory()->create();
+    $order = Order::factory()->create([
+        'customer_id' => null,
+        'order_number' => 'BT-OLDER',
+        'customer_email' => 'GUEST@example.com',
+    ]);
+    $transfer = AirportTransferBooking::create([
+        'customer_id' => null,
+        'booking_number' => 'TR-OLDER',
+        'transfer_name' => 'Airport pickup',
+        'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
+        'origin' => 'Airport',
+        'destination' => 'Ubud',
+        'vehicle_type' => 'Car',
+        'service_date' => now()->addDay()->toDateString(),
+        'service_time' => '10:30',
+        'passengers' => 2,
+        'unit_price' => 25,
+        'customer_name' => 'Guest',
+        'customer_email' => 'Guest@Example.com',
+        'customer_phone' => '12345678',
+    ]);
+    $ownedOrder = Order::factory()->create([
+        'customer_id' => $otherCustomer->id,
+        'customer_email' => $customer->email,
+        'order_number' => 'BT-OWNED',
+    ]);
+    $unmatchedOrder = Order::factory()->create([
+        'customer_id' => null,
+        'customer_email' => 'different@example.com',
+        'order_number' => 'BT-OTHER',
+    ]);
+    $token = Password::broker('customers')->createToken($customer);
+
+    $this->post(route('customer.password.update'), [
+        'token' => $token,
+        'email' => $customer->email,
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertRedirect(route('login'));
+
+    expect($order->fresh()->customer_id)->toBe($customer->id)
+        ->and($transfer->fresh()->customer_id)->toBe($customer->id)
+        ->and($ownedOrder->fresh()->customer_id)->toBe($otherCustomer->id)
+        ->and($unmatchedOrder->fresh()->customer_id)->toBeNull();
+
+    $this->post(route('customer.login'), [
+        'email' => $customer->email,
+        'password' => 'new-password',
+    ])->assertRedirect(route('customer.account'));
+    $this->get(route('customer.account'))
+        ->assertSee('BT-OLDER')
+        ->assertSee('TR-OLDER')
+        ->assertDontSee('BT-OWNED')
+        ->assertDontSee('BT-OTHER');
+});
+
+test('invalid password reset tokens do not link bookings', function () {
+    $customer = Customer::factory()->create(['password' => null]);
+    $order = Order::factory()->create([
+        'customer_id' => null,
+        'customer_email' => $customer->email,
+    ]);
+
+    $this->post(route('customer.password.update'), [
+        'token' => 'invalid-token',
+        'email' => $customer->email,
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertSessionHasErrors('email');
+
+    expect($order->fresh()->customer_id)->toBeNull();
+});
+
 test('email-dependent account actions fail explicitly when mail is not configured', function () {
     config(['mail.default' => 'log']);
     $customer = Customer::factory()->create();

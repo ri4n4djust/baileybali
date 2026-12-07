@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AirportTransferBooking;
 use App\Models\Customer;
+use App\Models\Order;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -148,7 +151,20 @@ class CustomerAuthController extends Controller
         ]);
         $data['email'] = Customer::findByEmail($data['email'])?->email ?? $data['email'];
         $status = Password::broker('customers')->reset($data, function (Customer $customer, string $password): void {
-            $customer->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+            DB::transaction(function () use ($customer, $password): void {
+                $customer->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                $email = mb_strtolower(trim($customer->email));
+
+                Order::query()
+                    ->whereNull('customer_id')
+                    ->whereRaw('LOWER(customer_email) = ?', [$email])
+                    ->update(['customer_id' => $customer->getKey()]);
+
+                AirportTransferBooking::query()
+                    ->whereNull('customer_id')
+                    ->whereRaw('LOWER(customer_email) = ?', [$email])
+                    ->update(['customer_id' => $customer->getKey()]);
+            });
         });
 
         if ($status !== Password::PASSWORD_RESET) {
