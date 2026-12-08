@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\CleansUpMediaFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Rankbeam\Seo\Traits\HasSEO;
 
 class TourActivity extends Model
@@ -19,6 +20,7 @@ class TourActivity extends Model
         'duration',
         'description',
         'price',
+        'catalog_tags',
         'pricing_tiers',
         'inclusions',
         'exclusions',
@@ -36,6 +38,7 @@ class TourActivity extends Model
             'itinerary' => 'array',
             'gallery' => 'array',
             'price' => 'decimal:2',
+            'catalog_tags' => 'array',
             'pricing_tiers' => 'array',
             'is_active' => 'boolean',
         ];
@@ -44,5 +47,10 @@ class TourActivity extends Model
     public function destination(): BelongsTo
     {
         return $this->belongsTo(Destination::class);
+    }
+
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(CatalogCategory::class, 'catalog_category_tour_activity');
     }
 }

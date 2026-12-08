@@ -89,7 +89,55 @@
                         <div class="rich-text text-slate-700">{!! $product['description_html'] !!}</div>
                     </div>
                 @endif
-
+                <div class="mt-8 grid max-w-3xl gap-3 sm:grid-cols-2">
+                    <div class="flex min-h-20 items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M8 3v3m8-3v3M5 9h14M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
+                                <path d="m9 15 2 2 4-4" />
+                            </svg>
+                        </span>
+                        <span class="text-sm font-bold leading-snug text-slate-800">Free Cancellation</span>
+                    </div>
+                    <div class="flex min-h-20 items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 13v-2l2-5h12l3 5v7h-2m-12 0H4a1 1 0 0 1-1-1v-4h17" />
+                                <path d="M7 18h8m-9-5h1m8 0h1" />
+                                <circle cx="7" cy="18" r="2" />
+                                <circle cx="17" cy="18" r="2" />
+                            </svg>
+                        </span>
+                        <span class="text-sm font-bold leading-snug text-slate-800">Pickup Available</span>
+                    </div>
+                    <div class="flex min-h-20 items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 5h11l7 7-7 7H3V5Z" />
+                                <circle cx="8" cy="10" r="1.5" />
+                                <path d="M12 11h3m-3 3h5" />
+                            </svg>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-bold leading-snug text-slate-800">Clear and Low Price</span>
+                            <span class="mt-0.5 block text-xs leading-snug text-slate-500">Always clear and low price</span>
+                        </span>
+                    </div>
+                    <div class="flex min-h-20 items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" />
+                                <path d="M9 3v15m6-12v15" />
+                                <path d="M12 8a3 3 0 0 1 3 3c0 2-3 5-3 5s-3-3-3-5a3 3 0 0 1 3-3Z" />
+                                <circle cx="12" cy="11" r="1" />
+                            </svg>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-bold leading-snug text-slate-800">Local Guided Tour</span>
+                            <span class="mt-0.5 block text-xs leading-snug text-slate-500">Led by expert local guide</span>
+                        </span>
+                    </div>
+                </div>
                 @if ($product['inclusions'] || $product['exclusions'])
                     <div id="included-excluded" class="mt-8 grid scroll-mt-28 gap-6 sm:grid-cols-2">
                         @if ($product['inclusions'])

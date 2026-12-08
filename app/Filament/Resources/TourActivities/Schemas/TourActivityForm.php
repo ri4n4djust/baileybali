@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TourActivities\Schemas;
 
+use App\Models\CatalogTag;
 use App\Support\MediaUrl;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -63,6 +64,26 @@ class TourActivityForm
                             ->minValue(0)
                             ->prefix('USD')
                             ->required(),
+                        Select::make('catalog_tags')
+                            ->label('Catalog Search Tags')
+                            ->helperText('Pilih label yang digunakan untuk pencarian dan penawaran pada katalog.')
+                            ->multiple()
+                            ->options(fn (): array => CatalogTag::query()
+                                ->active()
+                                ->orderBy('sort_order')
+                                ->orderBy('name')
+                                ->pluck('name', 'slug')
+                                ->all())
+                            ->default([])
+                            ->searchable()
+                            ->columnSpanFull(),
+                        Select::make('categories')
+                            ->label('Categories')
+                            ->multiple()
+                            ->relationship(titleAttribute: 'name')
+                            ->searchable()
+                            ->preload()
+                            ->columnSpanFull(),
                         Repeater::make('pricing_tiers')
                             ->label('Diskon Berdasarkan Jumlah Orang')
                             ->helperText('Tambahkan rentang peserta dan persentase diskon dari harga reguler.')

@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\AirportTransfer;
+use App\Models\CatalogCategory;
+use App\Models\CatalogTag;
 use App\Models\Daytrip;
 use App\Models\Destination;
 use App\Models\TourActivity;
@@ -165,6 +167,193 @@ test('the complete catalog filters experiences by keyword and retains the travel
         ->assertDontSee('/products/tour-activity/canggu-surf-lesson', false)
         ->assertSee('value="'.$selectedDate.'"', false)
         ->assertSee('date='.$selectedDate, false);
+});
+
+test('the complete catalog filters special offers by region and feature tags', function () {
+    $ubud = Destination::query()->create([
+        'name' => 'Ubud',
+        'slug' => 'ubud-featured',
+        'region' => 'Gianyar',
+        'is_featured' => true,
+        'is_active' => true,
+    ]);
+    $canggu = Destination::query()->create([
+        'name' => 'Canggu',
+        'slug' => 'canggu-region',
+        'region' => 'Badung',
+        'is_featured' => false,
+        'is_active' => true,
+    ]);
+
+    TourActivity::query()->create([
+        'destination_id' => $ubud->id,
+        'title' => 'Ubud Special Tour',
+        'slug' => 'ubud-special-tour',
+        'price' => 900000,
+        'catalog_tags' => ['feature', 'special-offer'],
+        'pricing_tiers' => [
+            ['min_people' => 2, 'max_people' => 4, 'discount_percentage' => 10],
+        ],
+        'is_active' => true,
+    ]);
+    TourActivity::query()->create([
+        'destination_id' => $canggu->id,
+        'title' => 'Canggu Regular Tour',
+        'slug' => 'canggu-regular-tour',
+        'price' => 700000,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('catalog.all', [
+        'tag' => 'special-offer',
+        'region' => 'Gianyar',
+    ]))
+        ->assertOk()
+        ->assertSee('Ubud Special Tour')
+        ->assertDontSee('/products/tour-activity/canggu-regular-tour', false)
+        ->assertSee('Special Offer')
+        ->assertSee('<span class="text-xs font-bold text-rose-700">Special Offer</span>', false);
+
+    $this->get(route('catalog.all', [
+        'tag' => 'feature',
+    ]))
+        ->assertOk()
+        ->assertSee('Ubud Special Tour')
+        ->assertDontSee('/products/tour-activity/canggu-regular-tour', false)
+        ->assertSee('<span class="text-xs font-bold text-rose-700">Feature</span>', false);
+});
+
+test('catalog category filters separate tour activities from day trips', function () {
+    $destination = Destination::query()->create([
+        'name' => 'Category Test',
+        'slug' => 'category-test',
+        'is_active' => true,
+    ]);
+
+    TourActivity::query()->create([
+        'destination_id' => $destination->id,
+        'title' => 'Category Tour Activity',
+        'slug' => 'category-tour-activity',
+        'price' => 400000,
+        'is_active' => true,
+    ]);
+    Daytrip::query()->create([
+        'title' => 'Category Day Trip',
+        'slug' => 'category-day-trip',
+        'price' => 600000,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('catalog.all', ['type' => 'tour-activity']))
+        ->assertOk()
+        ->assertSee('Category Tour Activity')
+        ->assertDontSee('/products/daytrip/category-day-trip', false);
+
+    $this->get(route('catalog.all', ['type' => 'daytrip']))
+        ->assertOk()
+        ->assertSee('Category Day Trip')
+        ->assertDontSee('/products/tour-activity/category-tour-activity', false);
+});
+
+test('category search combines with product type and tag and ignores inactive categories', function () {
+    $adventure = CatalogCategory::factory()->create(['name' => 'Adventure', 'slug' => 'adventure']);
+    $culture = CatalogCategory::factory()->create(['name' => 'Culture', 'slug' => 'culture']);
+    $inactive = CatalogCategory::factory()->create(['name' => 'Hidden Category', 'slug' => 'hidden-category', 'is_active' => false]);
+    $destination = Destination::query()->create(['name' => 'Ubud', 'slug' => 'ubud-categories', 'is_active' => true]);
+    $activity = TourActivity::query()->create([
+        'destination_id' => $destination->id,
+        'title' => 'River Rafting',
+        'slug' => 'river-rafting',
+        'price' => 50,
+        'catalog_tags' => ['popular'],
+        'is_active' => true,
+    ]);
+    $activity->categories()->attach([$adventure->id, $culture->id, $inactive->id]);
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Island Tour', 'slug' => 'island-tour', 'price' => 100, 'is_active' => true,
+    ]);
+    $daytrip->categories()->attach($adventure);
+
+    $this->get(route('catalog.all', ['category' => 'adventure']))
+        ->assertOk()
+        ->assertSee('/products/tour-activity/river-rafting', false)
+        ->assertSee('/products/daytrip/island-tour', false)
+        ->assertDontSee('Hidden Category');
+
+    $this->get(route('catalog.all', ['category' => 'culture', 'type' => 'tour-activity', 'tag' => 'popular']))
+        ->assertOk()
+        ->assertSee('/products/tour-activity/river-rafting', false)
+        ->assertDontSee('/products/daytrip/island-tour', false)
+        ->assertSee('name="category" value="culture"', false);
+
+    $this->get(route('catalog.all', ['q' => 'Culture']))
+        ->assertOk()
+        ->assertSee('/products/tour-activity/river-rafting', false)
+        ->assertDontSee('/products/daytrip/island-tour', false);
+
+    $this->get(route('catalog.all', ['category' => 'hidden-category']))
+        ->assertOk()
+        ->assertDontSee('/products/tour-activity/river-rafting', false);
+});
+
+test('the catalog shows five columns, twelve items, and load more beyond twelve', function () {
+    $destination = Destination::query()->create([
+        'name' => 'Test Destination',
+        'slug' => 'test-destination',
+        'is_active' => true,
+    ]);
+
+    foreach (range(1, 13) as $number) {
+        TourActivity::query()->create([
+            'destination_id' => $destination->id,
+            'title' => "Catalog Test {$number}",
+            'slug' => "catalog-test-{$number}",
+            'price' => 100000,
+            'is_active' => true,
+        ]);
+    }
+
+    $this->get(route('catalog.all'))
+        ->assertOk()
+        ->assertSee('xl:grid-cols-5', false)
+        ->assertSee('data-catalog-index="12"', false)
+        ->assertSee('data-catalog-index="13"', false)
+        ->assertSee('hidden', false)
+        ->assertSee('Load More');
+});
+
+test('catalog tags from the database drive custom catalog filters', function () {
+    $customTag = CatalogTag::query()->create([
+        'name' => 'Hidden Gem',
+        'slug' => 'hidden-gem',
+        'sort_order' => 60,
+        'is_active' => true,
+    ]);
+    $destination = Destination::query()->create([
+        'name' => 'Sidemen',
+        'slug' => 'sidemen-hidden-gem',
+        'region' => 'Karangasem',
+        'is_active' => true,
+    ]);
+
+    TourActivity::query()->create([
+        'destination_id' => $destination->id,
+        'title' => 'Sidemen Nature Walk',
+        'slug' => 'sidemen-nature-walk',
+        'price' => 500000,
+        'catalog_tags' => [$customTag->slug],
+        'is_active' => true,
+    ]);
+
+    $this->get(route('catalog.all'))
+        ->assertOk()
+        ->assertSee('<span class="text-xs font-bold text-rose-700">Hidden Gem</span>', false);
+
+    $this->get(route('catalog.all', ['tag' => 'hidden-gem']))
+        ->assertOk()
+        ->assertSee('Hidden Gem')
+        ->assertSee('Sidemen Nature Walk')
+        ->assertSee('<span class="text-xs font-bold text-rose-700">Hidden Gem</span>', false);
 });
 
 test('the product booking form receives the selected catalog date', function () {

@@ -21,40 +21,78 @@ class BookableProductCatalog
     {
         return collect()
             ->concat(TourActivity::query()
-                ->with('destination')
+                ->with(['destination', 'categories' => fn ($query) => $query->where('is_active', true)])
                 ->where('is_active', true)
                 ->orderBy('title')
                 ->get()
-                ->map(fn (TourActivity $product): array => $this->present($product, 'tour-activity')))
+                ->map(fn (TourActivity $product): array => $this->present($product, 'tour-activity') + [
+                    'categories' => $product->categories->map->only(['name', 'slug'])->all(),
+                ]))
             ->concat(Daytrip::query()
-                ->with('items.itemable')
+                ->with(['items.itemable', 'categories' => fn ($query) => $query->where('is_active', true)])
                 ->where('is_active', true)
                 ->orderBy('title')
                 ->get()
-                ->map(fn (Daytrip $product): array => $this->present($product, 'daytrip')))
+                ->map(fn (Daytrip $product): array => $this->present($product, 'daytrip') + [
+                    'categories' => $product->categories->map->only(['name', 'slug'])->all(),
+                ]))
             ->values();
     }
 
-    public function searchActiveProducts(?string $query): Collection
+    public function searchActiveProducts(?string $query, ?string $tag = null, ?string $region = null, ?string $type = null, ?string $category = null): Collection
     {
         $needle = mb_strtolower(trim($query ?? ''));
         $products = $this->activeProducts();
 
-        if ($needle === '') {
-            return $products;
+        $type = mb_strtolower(trim($type ?? ''));
+        if ($type !== '') {
+            $products = $products->filter(fn (array $product): bool => $product['type'] === $type);
         }
 
-        return $products
-            ->filter(fn (array $product): bool => str_contains(
+        if (filled($category)) {
+            $products = $products->filter(fn (array $product): bool => collect($product['categories'])
+                ->contains('slug', $category));
+        }
+
+        if ($needle !== '') {
+            $products = $products->filter(fn (array $product): bool => str_contains(
                 mb_strtolower(implode(' ', [
                     $product['title'],
                     $product['subtitle'],
                     $product['description'],
                     $product['type_label'],
+                    implode(' ', $product['regions']),
+                    implode(' ', array_column($product['categories'], 'name')),
                 ])),
                 $needle,
-            ))
-            ->values();
+            ));
+        }
+
+        $region = mb_strtolower(trim($region ?? ''));
+        if ($region !== '') {
+            $products = $products->filter(fn (array $product): bool => collect($product['regions'])
+                ->contains(fn (string $productRegion): bool => mb_strtolower($productRegion) === $region));
+        }
+
+        $tag = mb_strtolower(trim($tag ?? ''));
+        $products = match ($tag) {
+            'feature' => $products->filter(fn (array $product): bool => in_array('feature', $product['catalog_tags'], true)),
+            'popular' => $products
+                ->filter(fn (array $product): bool => in_array('popular', $product['catalog_tags'], true))
+                ->sortByDesc(fn (array $product): float => ($product['review_count'] * 100) + $product['rating']),
+            'best-price' => $products
+                ->filter(fn (array $product): bool => in_array('best-price', $product['catalog_tags'], true))
+                ->sortBy(fn (array $product): float => (float) $product['regular_price']),
+            'special-offer' => $products->filter(fn (array $product): bool => in_array('special-offer', $product['catalog_tags'], true)),
+            'top-pick' => $products
+                ->filter(fn (array $product): bool => in_array('top-pick', $product['catalog_tags'], true))
+                ->sortByDesc(fn (array $product): float => $product['rating']),
+            default => $tag === ''
+                ? $products
+                : $products->filter(fn (array $product): bool => in_array($tag, $product['catalog_tags'], true)),
+        };
+
+        return $products->values();
     }
 
     public function findActive(string $type, string $slug): TourActivity|Daytrip|AirportTransfer
@@ -104,7 +142,11 @@ class BookableProductCatalog
      *     itinerary: array,
      *     rating: float,
      *     review_count: int,
-     *     reviews: array
+     *     reviews: array,
+     *     destination_name: string|null,
+     *     regions: array<int, string>,
+     *     is_featured: bool,
+     *     catalog_tags: array<int, string>
      * }
      */
     public function present(TourActivity|Daytrip|AirportTransfer $product, string $type): array
@@ -160,6 +202,32 @@ class BookableProductCatalog
             ])
             ->all();
 
+        $destinationName = $product instanceof TourActivity
+            ? $product->destination?->name
+            : null;
+        $regions = match (true) {
+            $product instanceof TourActivity => collect([$product->destination?->region])
+                ->filter(fn (mixed $region): bool => is_string($region) && filled($region))
+                ->values()
+                ->all(),
+            $product instanceof Daytrip => $product->items
+                ->map(fn (DaytripItem $item): mixed => $item->itemable instanceof Destination
+                    ? $item->itemable->region
+                    : null)
+                ->filter(fn (mixed $region): bool => is_string($region) && filled($region))
+                ->unique()
+                ->values()
+                ->all(),
+            default => [],
+        };
+        $catalogTags = collect($product->catalog_tags ?? [])
+            ->filter(fn (mixed $tag): bool => is_string($tag) && filled($tag))
+            ->map(fn (string $tag): string => mb_strtolower(trim($tag)))
+            ->unique()
+            ->values()
+            ->all();
+        $isFeatured = in_array('feature', $catalogTags, true);
+
         return [
             'type' => $type,
             'type_label' => match ($type) {
@@ -205,6 +273,10 @@ class BookableProductCatalog
             'rating' => $rating,
             'review_count' => $reviewRequests->count(),
             'reviews' => $reviews,
+            'destination_name' => filled($destinationName) ? (string) $destinationName : null,
+            'regions' => $regions,
+            'is_featured' => $isFeatured,
+            'catalog_tags' => $catalogTags,
         ];
     }
 

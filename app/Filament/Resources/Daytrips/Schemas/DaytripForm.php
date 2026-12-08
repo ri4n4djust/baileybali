@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Daytrips\Schemas;
 
+use App\Models\CatalogTag;
 use App\Models\Destination;
 use App\Models\TourActivity;
 use App\Support\MediaUrl;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\MorphToSelect;
 use Filament\Forms\Components\MorphToSelect\Type;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -61,6 +63,26 @@ class DaytripForm
                             ->minValue(0)
                             ->prefix('USD')
                             ->required(),
+                        Select::make('catalog_tags')
+                            ->label('Catalog Search Tags')
+                            ->helperText('Pilih label yang digunakan untuk pencarian dan penawaran pada katalog.')
+                            ->multiple()
+                            ->options(fn (): array => CatalogTag::query()
+                                ->active()
+                                ->orderBy('sort_order')
+                                ->orderBy('name')
+                                ->pluck('name', 'slug')
+                                ->all())
+                            ->default([])
+                            ->searchable()
+                            ->columnSpanFull(),
+                        Select::make('categories')
+                            ->label('Categories')
+                            ->multiple()
+                            ->relationship(titleAttribute: 'name')
+                            ->searchable()
+                            ->preload()
+                            ->columnSpanFull(),
                         Repeater::make('pricing_tiers')
                             ->label('Diskon Berdasarkan Jumlah Orang')
                             ->helperText('Tambahkan rentang peserta dan persentase diskon dari harga reguler.')

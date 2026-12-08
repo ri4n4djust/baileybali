@@ -338,6 +338,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const catalogGrid = document.querySelector('[data-catalog-grid]');
+    const catalogLoadMore = document.querySelector('[data-catalog-load-more]');
+
+    if (catalogGrid && catalogLoadMore) {
+        let visibleCount = 12;
+        const catalogItems = Array.from(catalogGrid.querySelectorAll('[data-catalog-item]'));
+
+        catalogLoadMore.addEventListener('click', () => {
+            visibleCount += 12;
+
+            catalogItems.forEach((item) => {
+                const itemIndex = Number(item.dataset.catalogIndex);
+                item.hidden = itemIndex > visibleCount;
+            });
+
+            if (visibleCount >= catalogItems.length) {
+                catalogLoadMore.hidden = true;
+            }
+        });
+    }
+
     if (catalogSearchDialog && catalogSearchTrigger) {
         catalogSearchTrigger.addEventListener('click', () => {
             catalogSearchDialog.showModal();

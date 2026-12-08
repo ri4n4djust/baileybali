@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AirportTransfer;
+use App\Models\CatalogCategory;
+use App\Models\CatalogTag;
 use App\Models\Daytrip;
 use App\Models\DaytripItem;
 use App\Models\Destination;
@@ -67,16 +69,54 @@ class ProductCatalogController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'tag' => ['nullable', 'string', 'max:100'],
+            'region' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', 'string', 'in:tour-activity,daytrip'],
+            'category' => ['nullable', 'string', 'max:100'],
         ]);
         $currencyRates = $currencyConverter->rates();
-        $products = $catalog->searchActiveProducts($filters['q'] ?? null);
+        $products = $catalog->searchActiveProducts(
+            $filters['q'] ?? null,
+            $filters['tag'] ?? null,
+            $filters['region'] ?? null,
+            $filters['type'] ?? null,
+            $filters['category'] ?? null,
+        );
+        $regions = Destination::query()
+            ->where('is_active', true)
+            ->whereNotNull('region')
+            ->where('region', '!=', '')
+            ->orderBy('region')
+            ->pluck('region')
+            ->map(fn (mixed $region): string => trim((string) $region))
+            ->filter()
+            ->unique()
+            ->values();
+        $catalogTags = CatalogTag::query()
+            ->active()
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        $catalogCategories = CatalogCategory::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
 
         return view('catalog.all', [
             'products' => $products,
             'query' => $filters['q'] ?? '',
             'selectedDate' => $filters['date'] ?? '',
+            'selectedTag' => $filters['tag'] ?? '',
+            'selectedRegion' => $filters['region'] ?? '',
+            'selectedType' => $filters['type'] ?? '',
+            'selectedCategory' => $filters['category'] ?? '',
+            'regions' => $regions,
+            'catalogTags' => $catalogTags,
+            'catalogCategories' => $catalogCategories,
             'searchSuggestions' => $catalog->activeProducts()
                 ->pluck('title')
+                ->concat($catalogCategories->pluck('name'))
                 ->concat(Destination::query()
                     ->where('is_active', true)
                     ->orderBy('name')

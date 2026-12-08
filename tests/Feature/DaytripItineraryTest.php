@@ -1,7 +1,11 @@
 <?php
 
+use App\Filament\Resources\CatalogCategories\Pages\CreateCatalogCategory;
+use App\Filament\Resources\CatalogCategories\Pages\EditCatalogCategory;
 use App\Filament\Resources\Daytrips\Pages\CreateDaytrip;
 use App\Filament\Resources\Daytrips\Pages\EditDaytrip;
+use App\Filament\Resources\TourActivities\Pages\EditTourActivity;
+use App\Models\CatalogCategory;
 use App\Models\Daytrip;
 use App\Models\Destination;
 use App\Models\TourActivity;
@@ -13,6 +17,57 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+test('admin can create and rename catalog categories', function () {
+    $this->actingAs(User::factory()->create());
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    Livewire::test(CreateCatalogCategory::class)
+        ->fillForm(['name' => 'Adventure', 'slug' => 'adventure', 'sort_order' => 1, 'is_active' => true])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $category = CatalogCategory::query()->where('slug', 'adventure')->firstOrFail();
+    Livewire::test(EditCatalogCategory::class, ['record' => $category->id])
+        ->fillForm(['name' => 'Outdoor'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($category->fresh()->name)->toBe('Outdoor');
+});
+
+test('admin can assign multiple categories to activities and day trips', function () {
+    $this->actingAs(User::factory()->create());
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $categories = CatalogCategory::factory()->count(2)->create();
+    $destination = Destination::query()->create(['name' => 'Ubud', 'slug' => 'ubud-categories', 'is_active' => true]);
+    $activity = TourActivity::query()->create([
+        'destination_id' => $destination->id,
+        'title' => 'Activity',
+        'slug' => 'activity-categories',
+        'price' => 50,
+        'is_active' => true,
+    ]);
+    $daytrip = Daytrip::query()->create([
+        'title' => 'Day Trip',
+        'slug' => 'daytrip-categories',
+        'price' => 50,
+        'is_active' => true,
+    ]);
+    $daytrip->items()->create(['title' => 'Pickup', 'sort_order' => 0]);
+
+    Livewire::test(EditTourActivity::class, ['record' => $activity->id])
+        ->fillForm(['categories' => $categories->modelKeys()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+    Livewire::test(EditDaytrip::class, ['record' => $daytrip->id])
+        ->fillForm(['categories' => $categories->modelKeys()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($activity->categories()->count())->toBe(2)
+        ->and($daytrip->categories()->count())->toBe(2);
+});
 
 test('daytrip charter rates can be saved but overlapping ranges are rejected', function () {
     $this->actingAs(User::factory()->create());
