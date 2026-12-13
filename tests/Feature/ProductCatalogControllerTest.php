@@ -105,6 +105,37 @@ test('the home page renders the catalog search modal', function () {
         ->assertSee(route('catalog.all'), false);
 });
 
+test('home tag filters show only active products with the selected active tag', function () {
+    $adventure = CatalogTag::factory()->create(['name' => 'Adventure', 'slug' => 'adventure', 'is_active' => true]);
+    $culture = CatalogTag::factory()->create(['name' => 'Culture', 'slug' => 'culture', 'is_active' => true]);
+    $inactiveTag = CatalogTag::factory()->create(['name' => 'Hidden', 'slug' => 'hidden', 'is_active' => false]);
+
+    foreach ([
+        ['title' => 'Adventure Trip', 'slug' => 'adventure-trip', 'catalog_tags' => [$adventure->slug], 'is_active' => true],
+        ['title' => 'Culture Trip', 'slug' => 'culture-trip', 'catalog_tags' => [$culture->slug], 'is_active' => true],
+        ['title' => 'Inactive Tag Trip', 'slug' => 'inactive-tag-trip', 'catalog_tags' => [$inactiveTag->slug], 'is_active' => true],
+        ['title' => 'Inactive Trip', 'slug' => 'inactive-trip', 'catalog_tags' => [$adventure->slug], 'is_active' => false],
+        ['title' => 'Untagged Trip', 'slug' => 'untagged-trip', 'catalog_tags' => [], 'is_active' => true],
+    ] as $attributes) {
+        Daytrip::query()->create($attributes + ['price' => 50]);
+    }
+
+    $this->get(route('catalog.index'))
+        ->assertOk()
+        ->assertViewHas('taggedProducts', fn ($products): bool => $products->pluck('slug')->sort()->values()->all() === ['adventure-trip', 'culture-trip'])
+        ->assertSee('Adventure')
+        ->assertSee('Culture')
+        ->assertDontSee('>Hidden<', false);
+
+    $this->get(route('catalog.index', ['tag' => 'adventure']))
+        ->assertOk()
+        ->assertViewHas('selectedTag', 'adventure')
+        ->assertViewHas('taggedProducts', fn ($products): bool => $products->pluck('slug')->all() === ['adventure-trip']);
+
+    $this->get(route('catalog.index', ['tag' => 'hidden']))
+        ->assertNotFound();
+});
+
 test('the home page displays images from the public slide folder', function () {
     Storage::fake('public');
     Storage::disk('public')->put('slide/2.webp', 'image');

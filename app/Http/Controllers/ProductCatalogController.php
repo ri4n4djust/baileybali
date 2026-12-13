@@ -8,6 +8,7 @@ use App\Models\CatalogTag;
 use App\Models\Daytrip;
 use App\Models\DaytripItem;
 use App\Models\Destination;
+use App\Models\GuideArticle;
 use App\Models\TourActivity;
 use App\Services\BookableProductCatalog;
 use App\Services\CurrencyConverter;
@@ -21,10 +22,25 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class ProductCatalogController extends Controller
 {
-    public function index(BookableProductCatalog $catalog, CurrencyConverter $currencyConverter): View
+    public function index(Request $request, BookableProductCatalog $catalog, CurrencyConverter $currencyConverter): View
     {
+        $filters = $request->validate([
+            'tag' => ['nullable', 'string', 'max:100'],
+        ]);
         $currencyRates = $currencyConverter->rates();
         $products = $catalog->activeProducts();
+        $catalogTags = CatalogTag::query()
+            ->active()
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        $selectedTag = $filters['tag'] ?? '';
+        abort_if($selectedTag !== '' && ! $catalogTags->contains('slug', $selectedTag), 404);
+        $activeTagSlugs = $catalogTags->pluck('slug')->all();
+        $taggedProducts = $products->filter(fn (array $product): bool => $selectedTag !== ''
+            ? in_array($selectedTag, $product['catalog_tags'], true)
+            : count(array_intersect($activeTagSlugs, $product['catalog_tags'])) > 0)
+            ->values();
         $slideImages = collect(Storage::disk('public')->files('slide'))
             ->filter(fn (string $path): bool => in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'], true))
             ->sort()
@@ -45,11 +61,21 @@ class ProductCatalogController extends Controller
                     ? MediaUrl::for($destination->thumbnail)
                     : null,
             ]);
+        $guideArticles = GuideArticle::query()
+            ->published()
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get();
 
         return view('catalog.index', [
             'products' => $products->take(6),
+            'taggedProducts' => $taggedProducts,
+            'catalogTags' => $catalogTags,
+            'selectedTag' => $selectedTag,
             'slideImages' => $slideImages,
             'recommendedDestinations' => $recommendedDestinations,
+            'guideArticles' => $guideArticles,
             'searchSuggestions' => $products
                 ->pluck('title')
                 ->concat($recommendedDestinations->pluck('name'))

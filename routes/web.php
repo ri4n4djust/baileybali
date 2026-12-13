@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BaliNowController;
 use App\Http\Controllers\BookingTrackingController;
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerAuthController;
@@ -15,6 +16,8 @@ Route::get('/', [ProductCatalogController::class, 'index'])->name('catalog.index
 Route::get('/catalog', [ProductCatalogController::class, 'all'])->name('catalog.all');
 Route::get('/destinations', [ProductCatalogController::class, 'destinations'])->name('destinations.index');
 Route::get('/destinations/{destination:slug}', [ProductCatalogController::class, 'destination'])->name('destinations.show');
+Route::get('/bali-now', [BaliNowController::class, 'index'])->name('bali-now.index');
+Route::get('/bali-now/{article:slug}', [BaliNowController::class, 'show'])->name('bali-now.show');
 Route::get('/transfers', [TransferCatalogController::class, 'index'])->name('transfers.index');
 Route::get('/transfer-places', [TransferBookingController::class, 'searchPlaces'])
     ->middleware('throttle:30,1')

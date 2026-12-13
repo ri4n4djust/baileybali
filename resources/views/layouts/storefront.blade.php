@@ -6,8 +6,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="@yield('meta_description', 'Book activities, day trips, and transfers in Bali. Choose a 30% deposit or pay later.')">
-    <title>@yield('title', config('app.name').' | Bali Experiences')</title>
+    @hasSection('seo_tags')
+        @yield('seo_tags')
+    @else
+        <meta name="description" content="@yield('meta_description', 'Book activities, day trips, and transfers in Bali. Choose a 30% deposit or pay later.')">
+        <title>@yield('title', config('app.name').' | Bali Experiences')</title>
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-stone-50 text-slate-900 antialiased">
@@ -19,9 +23,10 @@
             <a href="{{ route('catalog.index') }}" class="text-xl font-black tracking-tight text-emerald-950">
                 {{ config('app.name', 'Bali Trip') }}
             </a>
-            <nav class="flex items-center gap-3 text-sm font-semibold text-slate-600 sm:gap-5">
+            <nav class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm font-semibold text-slate-600 sm:gap-x-5">
                 <a href="{{ route('catalog.all') }}" class="transition hover:text-emerald-800">Packages</a>
                 <a href="{{ route('transfers.index') }}" class="transition hover:text-emerald-800">Transfers</a>
+                <a href="{{ route('bali-now.index') }}" class="transition hover:text-emerald-800">Bali Now</a>
                 <a href="{{ route('catalog.index') }}#cara-pesan" class="hidden transition hover:text-emerald-800 sm:inline">How to Book</a>
                 <label for="currency-switch" class="sr-only">Display currency</label>
                 <select id="currency-switch" data-currency-switch class="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm font-semibold text-slate-700 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100">

@@ -338,6 +338,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    document.querySelectorAll('[data-scroll-group]').forEach((group) => {
+        const track = group.querySelector('[data-scroll-track]');
+        const controls = group.querySelector('[data-scroll-controls]');
+        const previous = group.querySelector('[data-scroll-previous]');
+        const next = group.querySelector('[data-scroll-next]');
+
+        if (!track || !controls || !previous || !next) {
+            return;
+        }
+
+        const updateControls = () => {
+            previous.disabled = track.scrollLeft <= 0;
+            next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+        };
+        const scroll = (direction) => {
+            track.scrollBy({
+                left: direction * track.clientWidth,
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            });
+        };
+
+        controls.hidden = false;
+        previous.addEventListener('click', () => scroll(-1));
+        next.addEventListener('click', () => scroll(1));
+        track.addEventListener('scroll', updateControls, { passive: true });
+        window.addEventListener('resize', updateControls);
+        updateControls();
+    });
+
     const catalogGrid = document.querySelector('[data-catalog-grid]');
     const catalogLoadMore = document.querySelector('[data-catalog-load-more]');
 
