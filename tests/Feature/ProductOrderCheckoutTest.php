@@ -4,6 +4,7 @@ use App\Models\AirportTransfer;
 use App\Models\Daytrip;
 use App\Models\Destination;
 use App\Models\Order;
+use App\Models\Region;
 use App\Models\TourActivity;
 use App\Services\BookingAlertMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -89,7 +90,7 @@ test('homepage recommends active destinations with featured destinations first',
     Destination::query()->create([
         'name' => 'Ubud',
         'slug' => 'ubud',
-        'region' => 'Gianyar',
+        'region_id' => Region::factory()->create(['name' => 'Gianyar'])->id,
         'short_description' => 'Rice terraces and local culture.',
         'is_featured' => true,
         'is_active' => true,

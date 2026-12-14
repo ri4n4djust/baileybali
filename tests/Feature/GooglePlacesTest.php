@@ -59,6 +59,9 @@ test('Google Places returns the saved place name and coordinates', function () {
         'places.googleapis.com/v1/places/place-123' => Http::response([
             'displayName' => ['text' => 'Ubud Palace'],
             'formattedAddress' => 'Ubud Palace, Ubud, Gianyar, Bali, Indonesia',
+            'addressComponents' => [
+                ['longText' => 'Ubud', 'types' => ['administrative_area_level_3']],
+            ],
             'location' => [
                 'latitude' => -8.5069,
                 'longitude' => 115.2625,
@@ -71,10 +74,13 @@ test('Google Places returns the saved place name and coordinates', function () {
         'formatted_address' => 'Ubud Palace, Ubud, Gianyar, Bali, Indonesia',
         'latitude' => -8.5069,
         'longitude' => 115.2625,
+        'address_components' => [
+            ['longText' => 'Ubud', 'types' => ['administrative_area_level_3']],
+        ],
     ]);
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://places.googleapis.com/v1/places/place-123'
-        && $request->hasHeader('X-Goog-FieldMask', 'displayName.text,formattedAddress,location.latitude,location.longitude'));
+        && $request->hasHeader('X-Goog-FieldMask', 'displayName.text,formattedAddress,location.latitude,location.longitude,addressComponents'));
 });
 
 test('Google Places reports when its API key is missing', function () {

@@ -15,6 +15,7 @@ class TourActivity extends Model
 
     protected $fillable = [
         'destination_id',
+        'region_id',
         'title',
         'slug',
         'duration',
@@ -47,6 +48,11 @@ class TourActivity extends Model
     public function destination(): BelongsTo
     {
         return $this->belongsTo(Destination::class);
+    }
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
     }
 
     public function categories(): BelongsToMany

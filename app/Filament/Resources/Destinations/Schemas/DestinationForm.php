@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Destinations\Schemas;
 use App\Support\MediaUrl;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -42,10 +43,11 @@ class DestinationForm
                             ->maxLength(255)
                             ->alphaDash()
                             ->unique(ignoreRecord: true),
-                        TextInput::make('region')
+                        Select::make('region_id')
                             ->label('Region')
-                            ->placeholder('e.g. Ubud, Badung, Nusa Penida')
-                            ->maxLength(255),
+                            ->relationship('region', 'name')
+                            ->searchable()
+                            ->preload(),
                         Textarea::make('short_description')
                             ->label('Short Description')
                             ->rows(3)

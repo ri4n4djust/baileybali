@@ -12,12 +12,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class AirportTransfersTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['originRegion', 'destinationRegion']))
             ->columns([
                 ImageColumn::make('thumbnail')
                     ->label('Image')
@@ -38,18 +40,18 @@ class AirportTransfersTable
                     }),
                 TextColumn::make('origin')
                     ->label('Origin Location')
+                    ->state(fn (AirportTransfer $record): string => $record->originRegion?->name ?? $record->origin)
                     ->searchable()
-                    ->description(fn (AirportTransfer $record): string => collect([
-                        $record->origin_latitude,
-                        $record->origin_longitude,
-                    ])->filter()->implode(', ')),
+                    ->description(fn (AirportTransfer $record): ?string => $record->transfer_type !== AirportTransfer::TYPE_AIRPORT_PICKUP && $record->origin_region_id === null
+                        ? 'Region not configured. Edit this transfer.'
+                        : null),
                 TextColumn::make('destination_area')
                     ->label('Destination Location')
+                    ->state(fn (AirportTransfer $record): string => $record->destinationRegion?->name ?? $record->destination_area)
                     ->searchable()
-                    ->description(fn (AirportTransfer $record): string => collect([
-                        $record->destination_latitude,
-                        $record->destination_longitude,
-                    ])->filter()->implode(', ')),
+                    ->description(fn (AirportTransfer $record): ?string => $record->transfer_type !== AirportTransfer::TYPE_AIRPORT_DROPOFF && $record->destination_region_id === null
+                        ? 'Region not configured. Edit this transfer.'
+                        : null),
                 TextColumn::make('one_way_price')
                     ->label('One-way Price')
                     ->money('USD', locale: 'en', decimalPlaces: 2)

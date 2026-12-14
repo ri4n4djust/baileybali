@@ -8,6 +8,7 @@ use App\Filament\Resources\TourActivities\Pages\EditTourActivity;
 use App\Models\CatalogCategory;
 use App\Models\Daytrip;
 use App\Models\Destination;
+use App\Models\Region;
 use App\Models\TourActivity;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -57,7 +58,7 @@ test('admin can assign multiple categories to activities and day trips', functio
     $daytrip->items()->create(['title' => 'Pickup', 'sort_order' => 0]);
 
     Livewire::test(EditTourActivity::class, ['record' => $activity->id])
-        ->fillForm(['categories' => $categories->modelKeys()])
+        ->fillForm(['categories' => $categories->modelKeys(), 'region_id' => Region::factory()->create()->id])
         ->call('save')
         ->assertHasNoFormErrors();
     Livewire::test(EditDaytrip::class, ['record' => $daytrip->id])

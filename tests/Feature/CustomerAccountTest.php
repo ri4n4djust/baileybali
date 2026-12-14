@@ -5,6 +5,7 @@ use App\Models\AirportTransferBooking;
 use App\Models\Customer;
 use App\Models\Daytrip;
 use App\Models\Order;
+use App\Models\Region;
 use App\Notifications\BookingClaimLink;
 use App\Notifications\CustomerPasswordReset;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -239,9 +240,15 @@ test('orders created while signed in belong only to that customer', function () 
 
 test('transfer bookings created while signed in belong to the customer', function () {
     config(['services.google_maps.api_key' => 'test-key']);
+    $region = Region::factory()->create(['name' => 'Ubud']);
     Http::fake([
         'places.googleapis.com/v1/places/place-123' => Http::response([
             'displayName' => ['text' => 'Ubud Hotel'],
+            'addressComponents' => [
+                ['longText' => 'Ubud', 'types' => ['administrative_area_level_3']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => ['latitude' => -8.5069, 'longitude' => 115.2625],
         ]),
     ]);
@@ -252,6 +259,7 @@ test('transfer bookings created while signed in belong to the customer', functio
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
         'origin' => 'Airport',
         'destination_area' => 'Ubud',
+        'destination_region_id' => $region->id,
         'destination_place_id' => 'place-123',
         'vehicle_type' => 'Car',
         'max_passengers' => 4,

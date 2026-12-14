@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\AirportTransfer;
 use App\Models\AirportTransferBooking;
+use App\Models\Region;
 use App\Services\BookingAlertDispatcher;
 use App\Services\CurrencyConverter;
 use App\Services\CustomerAccountProvisioner;
 use App\Services\GooglePlaces;
+use App\Services\TransferRegionMatcher;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -63,25 +64,9 @@ class TransferBookingController extends Controller
             return $this->routeMismatch();
         }
 
-        $matchingTransfers = $this->matchingActiveTransfers(
-            $transferType,
-            $validated['origin_place_id'] ?? null,
-            $validated['destination_place_id'] ?? null,
-        )->get();
-
-        if ($matchingTransfers->isNotEmpty()
-            && ($matchingTransfers->count() !== 1
-                || (int) $matchingTransfers->first()->getKey() !== (int) $validated['airport_transfer_id'])) {
-            return $this->routeMismatch();
-        }
-
         $googlePlaces = app(GooglePlaces::class);
 
         if (! $googlePlaces->isConfigured()) {
-            if ($matchingTransfers->isEmpty()) {
-                return $this->routeMismatch();
-            }
-
             $placeErrorKey = $needsOriginPlace ? 'origin_place_id' : 'destination_place_id';
 
             return back()
@@ -98,13 +83,7 @@ class TransferBookingController extends Controller
             ? $googlePlaces->getPlaceDetails($validated['destination_place_id'])
             : null;
 
-        if ($matchingTransfers->isEmpty()) {
-            $matchingTransfers = $this->matchingActiveTransfersByAddress(
-                $transferType,
-                $originPlace['formatted_address'] ?? null,
-                $destinationPlace['formatted_address'] ?? null,
-            );
-        }
+        $matchingTransfers = $this->matchingActiveTransfersByRegions($transferType, $originPlace, $destinationPlace);
 
         if ($matchingTransfers->count() !== 1
             || (int) $matchingTransfers->first()->getKey() !== (int) $validated['airport_transfer_id']) {
@@ -113,9 +92,16 @@ class TransferBookingController extends Controller
 
         $transfer = $matchingTransfers->first();
 
+        $fare = $transfer->fareForPassengers((int) $validated['passengers']);
+        if ($fare === null) {
+            return back()
+                ->withInput()
+                ->withErrors(['passengers' => 'No fare is configured for this number of passengers. Please contact our team.']);
+        }
+
         $unitPrice = $validated['journey_type'] === AirportTransferBooking::JOURNEY_RETURN
-            ? $transfer->return_price
-            : $transfer->one_way_price;
+            ? $fare['return_price']
+            : $fare['one_way_price'];
         $originName = $originPlace['name'] ?? ($needsOriginPlace ? $transfer->origin : self::AIRPORT_LOCATION);
         $destinationName = $destinationPlace['name'] ?? ($needsDestinationPlace ? $transfer->destination_area : self::AIRPORT_LOCATION);
         $originLatitude = $originPlace['latitude'] ?? ($needsOriginPlace ? $transfer->origin_latitude : self::AIRPORT_LATITUDE);
@@ -184,52 +170,50 @@ class TransferBookingController extends Controller
         $validated = $request->validate([
             'origin_place_id' => [$this->needsOriginPlace($transferType) ? 'required' : 'nullable', 'string', 'max:255'],
             'destination_place_id' => [$this->needsDestinationPlace($transferType) ? 'required' : 'nullable', 'string', 'max:255'],
+            'passengers' => ['sometimes', 'required', 'integer', 'min:1', 'max:255'],
         ]);
 
-        $matchingTransfers = $this->matchingActiveTransfers(
-            $transferType,
-            $validated['origin_place_id'] ?? null,
-            $validated['destination_place_id'] ?? null,
-        )->get();
-
-        if ($matchingTransfers->isEmpty()) {
-            if (! $googlePlaces->isConfigured()) {
-                return response()->json([
-                    'matched' => false,
-                    'message' => 'Location search is unavailable. Please try again later.',
-                ], 503);
-            }
-
-            $originPlace = $this->needsOriginPlace($transferType)
-                ? $googlePlaces->getPlaceDetails($validated['origin_place_id'])
-                : null;
-            $destinationPlace = $this->needsDestinationPlace($transferType)
-                ? $googlePlaces->getPlaceDetails($validated['destination_place_id'])
-                : null;
-
-            $matchingTransfers = $this->matchingActiveTransfersByAddress(
-                $transferType,
-                $originPlace['formatted_address'] ?? null,
-                $destinationPlace['formatted_address'] ?? null,
-            );
+        if (! $googlePlaces->isConfigured()) {
+            return response()->json([
+                'matched' => false,
+                'message' => 'Location search is unavailable. Please try again later.',
+            ], 503);
         }
+
+        $originPlace = $this->needsOriginPlace($transferType)
+            ? $googlePlaces->getPlaceDetails($validated['origin_place_id'])
+            : null;
+        $destinationPlace = $this->needsDestinationPlace($transferType)
+            ? $googlePlaces->getPlaceDetails($validated['destination_place_id'])
+            : null;
+        $matchingTransfers = $this->matchingActiveTransfersByRegions($transferType, $originPlace, $destinationPlace);
 
         if ($matchingTransfers->count() !== 1) {
             return response()->json([
                 'matched' => false,
                 'message' => $matchingTransfers->isEmpty()
-                    ? 'No active fare matches the selected area.'
+                    ? 'No active fare matches the selected area. Please contact our team.'
                     : 'More than one active fare is configured for this route. Please contact our team.',
             ]);
         }
 
         $transfer = $matchingTransfers->first();
+        $fare = $transfer->fareForPassengers((int) ($validated['passengers'] ?? 1));
+
+        if ($fare === null) {
+            return response()->json([
+                'matched' => false,
+                'message' => 'No fare is configured for this number of passengers. Please contact our team.',
+            ]);
+        }
 
         return response()->json([
             'matched' => true,
             'airport_transfer_id' => $transfer->getKey(),
-            'one_way_price' => $transfer->one_way_price,
-            'return_price' => $transfer->return_price,
+            'origin_region' => $transfer->originRegion?->name,
+            'destination_region' => $transfer->destinationRegion?->name,
+            'one_way_price' => $fare['one_way_price'],
+            'return_price' => $fare['return_price'],
         ]);
     }
 
@@ -295,74 +279,35 @@ class TransferBookingController extends Controller
         ], true);
     }
 
-    private function matchingActiveTransfers(
+    private function matchingActiveTransfersByRegions(
         string $transferType,
-        ?string $originPlaceId,
-        ?string $destinationPlaceId,
-    ): Builder {
+        ?array $originPlace,
+        ?array $destinationPlace,
+    ): EloquentCollection {
+        $regions = Region::query()->get(['id', 'name']);
+        $matcher = app(TransferRegionMatcher::class);
+        $originRegion = $originPlace === null ? null : $matcher->match($originPlace['address_components'], $regions);
+        $destinationRegion = $destinationPlace === null ? null : $matcher->match($destinationPlace['address_components'], $regions);
+
+        if (($this->needsOriginPlace($transferType) && $originRegion === null)
+            || ($this->needsDestinationPlace($transferType) && $destinationRegion === null)) {
+            return new EloquentCollection;
+        }
+
         $query = AirportTransfer::query()
+            ->with(['originRegion', 'destinationRegion'])
             ->where('is_active', true)
             ->where('transfer_type', $transferType);
 
         if ($this->needsOriginPlace($transferType)) {
-            $query->where('origin_place_id', $originPlaceId);
+            $query->where('origin_region_id', $originRegion->id);
         }
 
         if ($this->needsDestinationPlace($transferType)) {
-            $query->where('destination_place_id', $destinationPlaceId);
+            $query->where('destination_region_id', $destinationRegion->id);
         }
 
-        return $query;
-    }
-
-    private function matchingActiveTransfersByAddress(
-        string $transferType,
-        ?string $originAddress,
-        ?string $destinationAddress,
-    ): EloquentCollection {
-        return AirportTransfer::query()
-            ->where('is_active', true)
-            ->where('transfer_type', $transferType)
-            ->get()
-            ->filter(function (AirportTransfer $transfer) use ($transferType, $originAddress, $destinationAddress): bool {
-                if ($this->needsOriginPlace($transferType)
-                    && ! $this->locationAddressMatchesArea($originAddress, $transfer->origin)) {
-                    return false;
-                }
-
-                if ($this->needsDestinationPlace($transferType)
-                    && ! $this->locationAddressMatchesArea($destinationAddress, $transfer->destination_area)) {
-                    return false;
-                }
-
-                return true;
-            });
-    }
-
-    private function locationAddressMatchesArea(?string $address, ?string $area): bool
-    {
-        if (blank($address) || blank($area)) {
-            return false;
-        }
-
-        $ignoredAreaTokens = [
-            'area',
-            'bali',
-            'indonesia',
-            'regency',
-            'kabupaten',
-            'kecamatan',
-            'district',
-            'city',
-            'kota',
-            'province',
-            'provinsi',
-            'region',
-        ];
-        $addressTokens = $this->locationTokens($address, $ignoredAreaTokens);
-        $areaTokens = $this->locationTokens($area, $ignoredAreaTokens);
-
-        return $areaTokens !== [] && array_diff($areaTokens, $addressTokens) === [];
+        return $query->get();
     }
 
     private function routeMismatch(): RedirectResponse
@@ -372,20 +317,5 @@ class TransferBookingController extends Controller
             ->withErrors([
                 'airport_transfer_id' => 'No unique active transfer fare matches the selected locations. Please choose another location or contact our team.',
             ]);
-    }
-
-    /**
-     * @param  array<int, string>  $ignoredTokens
-     * @return array<int, string>
-     */
-    private function locationTokens(string $location, array $ignoredTokens): array
-    {
-        $tokens = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($location), -1, PREG_SPLIT_NO_EMPTY);
-
-        if (! is_array($tokens)) {
-            return [];
-        }
-
-        return array_values(array_unique(array_diff($tokens, $ignoredTokens)));
     }
 }

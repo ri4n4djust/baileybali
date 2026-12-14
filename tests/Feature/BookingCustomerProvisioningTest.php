@@ -5,6 +5,7 @@ use App\Models\AirportTransferBooking;
 use App\Models\Customer;
 use App\Models\Daytrip;
 use App\Models\Order;
+use App\Models\Region;
 use App\Notifications\CustomerPasswordReset;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -69,10 +70,16 @@ test('email is required for orders and transfer bookings', function () {
 
 test('guest transfer booking creates a customer account', function () {
     config(['services.google_maps.api_key' => 'test-key', 'services.booking_alerts.enabled' => false]);
+    $region = Region::factory()->create(['name' => 'Ubud']);
     Http::preventStrayRequests();
     Http::fake([
         'places.googleapis.com/v1/places/place-123' => Http::response([
             'displayName' => ['text' => 'Ubud Hotel'],
+            'addressComponents' => [
+                ['longText' => 'Ubud', 'types' => ['administrative_area_level_3']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => ['latitude' => -8.5069, 'longitude' => 115.2625],
         ]),
     ]);
@@ -80,6 +87,7 @@ test('guest transfer booking creates a customer account', function () {
         'title' => 'Airport Pickup', 'slug' => 'guest-pickup',
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
         'origin' => 'Airport', 'destination_area' => 'Ubud', 'destination_place_id' => 'place-123',
+        'destination_region_id' => $region->id,
         'vehicle_type' => 'Car', 'max_passengers' => 4, 'max_luggage' => 2,
         'one_way_price' => 20, 'return_price' => 30, 'is_active' => true,
     ]);

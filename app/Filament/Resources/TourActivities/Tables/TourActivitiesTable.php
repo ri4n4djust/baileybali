@@ -27,8 +27,8 @@ class TourActivitiesTable
                     ->label('Activity Name')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('destination.name')
-                    ->label('Destination')
+                TextColumn::make('region.name')
+                    ->label('Region')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('duration')
@@ -46,9 +46,9 @@ class TourActivitiesTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('destination')
-                    ->label('Destination')
-                    ->relationship('destination', 'name')
+                SelectFilter::make('region')
+                    ->label('Region')
+                    ->relationship('region', 'name')
                     ->searchable()
                     ->preload(),
                 TernaryFilter::make('is_active')

@@ -27,13 +27,14 @@ class TourActivityForm
         return $schema
             ->components([
                 Section::make('Activity Details')
-                    ->description('Core details, destination, and activity pricing.')
+                    ->description('Core details, region, and activity pricing.')
                     ->schema([
-                        Select::make('destination_id')
-                            ->label('Destination')
-                            ->relationship('destination', 'name')
+                        Select::make('region_id')
+                            ->label('Region')
+                            ->relationship('region', 'name')
                             ->searchable()
                             ->preload()
+                            ->exists(table: 'regions', column: 'id')
                             ->required(),
                         TextInput::make('title')
                             ->label('Activity Name')

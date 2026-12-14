@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\CleansUpMediaFiles;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Rankbeam\Seo\Traits\HasSEO;
 
 class Destination extends Model
@@ -14,7 +15,7 @@ class Destination extends Model
     protected $fillable = [
         'name',
         'slug',
-        'region',
+        'region_id',
         'short_description',
         'description',
         'thumbnail',
@@ -22,6 +23,11 @@ class Destination extends Model
         'is_featured',
         'is_active',
     ];
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
+    }
 
     protected function casts(): array
     {

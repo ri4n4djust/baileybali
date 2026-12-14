@@ -9,11 +9,13 @@ use App\Models\Daytrip;
 use App\Models\DaytripItem;
 use App\Models\Destination;
 use App\Models\GuideArticle;
+use App\Models\Region;
 use App\Models\TourActivity;
 use App\Services\BookableProductCatalog;
 use App\Services\CurrencyConverter;
 use App\Support\MediaUrl;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -47,6 +49,7 @@ class ProductCatalogController extends Controller
             ->map(fn (string $path): string => Storage::disk('public')->url($path))
             ->values();
         $recommendedDestinations = Destination::query()
+            ->with('region')
             ->where('is_active', true)
             ->orderByDesc('is_featured')
             ->orderBy('name')
@@ -55,7 +58,7 @@ class ProductCatalogController extends Controller
             ->map(fn (Destination $destination): array => [
                 'name' => $destination->name,
                 'slug' => $destination->slug,
-                'region' => $destination->region,
+                'region' => $destination->region?->name,
                 'description' => $destination->short_description,
                 'image' => filled($destination->thumbnail)
                     ? MediaUrl::for($destination->thumbnail)
@@ -75,6 +78,7 @@ class ProductCatalogController extends Controller
             'selectedTag' => $selectedTag,
             'slideImages' => $slideImages,
             'recommendedDestinations' => $recommendedDestinations,
+            'regions' => Region::query()->where('is_popular', true)->orderBy('name')->limit(12)->get(),
             'guideArticles' => $guideArticles,
             'searchSuggestions' => $products
                 ->pluck('title')
@@ -96,7 +100,7 @@ class ProductCatalogController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'tag' => ['nullable', 'string', 'max:100'],
-            'region' => ['nullable', 'string', 'max:100'],
+            'region' => ['nullable', 'string', 'max:255'],
             'type' => ['nullable', 'string', 'in:tour-activity,daytrip'],
             'category' => ['nullable', 'string', 'max:100'],
         ]);
@@ -108,16 +112,10 @@ class ProductCatalogController extends Controller
             $filters['type'] ?? null,
             $filters['category'] ?? null,
         );
-        $regions = Destination::query()
-            ->where('is_active', true)
-            ->whereNotNull('region')
-            ->where('region', '!=', '')
-            ->orderBy('region')
-            ->pluck('region')
-            ->map(fn (mixed $region): string => trim((string) $region))
-            ->filter()
-            ->unique()
-            ->values();
+        $regions = Region::query()
+            ->whereHas('destinations', fn ($query) => $query->where('is_active', true))
+            ->orderBy('name')
+            ->pluck('name');
         $catalogTags = CatalogTag::query()
             ->active()
             ->orderBy('sort_order')
@@ -155,17 +153,21 @@ class ProductCatalogController extends Controller
         ]);
     }
 
-    public function destinations(CurrencyConverter $currencyConverter): View
+    public function destinations(Request $request, CurrencyConverter $currencyConverter): View
     {
+        $filters = $request->validate(['region' => ['nullable', 'integer']]);
+        $selectedRegion = isset($filters['region']) ? Region::query()->findOrFail($filters['region']) : null;
         $destinations = Destination::query()
+            ->with('region')
             ->where('is_active', true)
+            ->when($selectedRegion, fn ($query) => $query->where('region_id', $selectedRegion->id))
             ->orderByDesc('is_featured')
             ->orderBy('name')
             ->get()
             ->map(fn (Destination $destination): array => [
                 'name' => $destination->name,
                 'slug' => $destination->slug,
-                'region' => $destination->region,
+                'region' => $destination->region?->name,
                 'description' => $destination->short_description,
                 'description_html' => (new HtmlSanitizer(
                     (new HtmlSanitizerConfig)
@@ -182,6 +184,7 @@ class ProductCatalogController extends Controller
 
         return view('catalog.destinations', [
             'destinations' => $destinations,
+            'selectedRegion' => $selectedRegion,
             'currencyRates' => $currencyRates,
             'usdIdrRate' => $currencyRates['IDR'],
         ]);
@@ -193,6 +196,7 @@ class ProductCatalogController extends Controller
         CurrencyConverter $currencyConverter,
     ): View {
         abort_unless($destination->is_active, 404);
+        $destination->load('region');
 
         $rawDescription = (string) ($destination->description ?? '');
         $descriptionHtml = (new HtmlSanitizer(
@@ -203,7 +207,7 @@ class ProductCatalogController extends Controller
         ))->sanitize($rawDescription);
 
         $activities = TourActivity::query()
-            ->with('destination')
+            ->with(['region', 'destination.region'])
             ->where('is_active', true)
             ->where('destination_id', $destination->id)
             ->orderBy('title')
@@ -212,7 +216,7 @@ class ProductCatalogController extends Controller
             ->values();
 
         $daytrips = Daytrip::query()
-            ->with('items.itemable')
+            ->with(['items.itemable' => fn (MorphTo $morphTo) => $morphTo->morphWith([Destination::class => ['region']])])
             ->where('is_active', true)
             ->get()
             ->filter(function (Daytrip $daytrip) use ($destination): bool {

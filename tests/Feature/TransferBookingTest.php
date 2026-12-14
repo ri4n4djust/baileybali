@@ -4,6 +4,7 @@ use App\Filament\Resources\AirportTransfers\Pages\CreateAirportTransfer;
 use App\Models\AirportTransfer;
 use App\Models\AirportTransferBooking;
 use App\Models\Destination;
+use App\Models\Region;
 use App\Models\TourActivity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -105,16 +106,9 @@ test('airport transfer stores place names coordinates and separate fares', funct
         ->and($transfer->return_price)->toBe('30.55');
 });
 
-test('Filament saves hidden destination names and coordinates for airport transfers', function () {
+test('Filament saves the destination region for airport transfers', function () {
     $this->actingAs(User::factory()->create());
-    config(['services.google_maps.api_key' => 'test-key']);
-    Http::preventStrayRequests();
-    Http::fake([
-        'places.googleapis.com/v1/places/place-seminyak' => Http::response([
-            'displayName' => ['text' => 'Seminyak, Bali'],
-            'location' => ['latitude' => -8.6913, 'longitude' => 115.1681],
-        ]),
-    ]);
+    $region = Region::factory()->create(['name' => 'Seminyak']);
 
     Livewire::test(CreateAirportTransfer::class)
         ->fillForm([
@@ -124,7 +118,7 @@ test('Filament saves hidden destination names and coordinates for airport transf
             'origin' => 'Ngurah Rai International Airport (DPS)',
             'origin_latitude' => -8.7482,
             'origin_longitude' => 115.1675,
-            'destination_place_selection' => 'place-seminyak',
+            'destination_region_id' => $region->id,
             'vehicle_type' => 'Avanza',
             'max_passengers' => 4,
             'max_luggage' => 2,
@@ -137,42 +131,33 @@ test('Filament saves hidden destination names and coordinates for airport transf
 
     $this->assertDatabaseHas('airport_transfers', [
         'slug' => 'airport-seminyak-transfer',
-        'destination_area' => 'Seminyak, Bali',
-        'destination_place_id' => 'place-seminyak',
+        'destination_area' => 'Seminyak',
+        'destination_region_id' => $region->id,
+        'destination_place_id' => null,
         'origin_latitude' => -8.7482,
         'origin_longitude' => 115.1675,
-        'destination_latitude' => -8.6913,
-        'destination_longitude' => 115.1681,
+        'destination_latitude' => null,
+        'destination_longitude' => null,
     ]);
 
     $this->assertDatabaseHas('airport_transfers', [
         'slug' => 'airport-seminyak-transfer',
-        'destination_area' => 'Seminyak, Bali',
+        'destination_area' => 'Seminyak',
     ]);
 });
 
-test('Filament uses Google Places for both hotel transfer endpoints', function () {
+test('Filament saves both regions for hotel transfer endpoints', function () {
     $this->actingAs(User::factory()->create());
-    config(['services.google_maps.api_key' => 'test-key']);
-    Http::preventStrayRequests();
-    Http::fake([
-        'places.googleapis.com/v1/places/origin-hotel' => Http::response([
-            'displayName' => ['text' => 'Seminyak Hotel'],
-            'location' => ['latitude' => -8.6913, 'longitude' => 115.1681],
-        ]),
-        'places.googleapis.com/v1/places/destination-hotel' => Http::response([
-            'displayName' => ['text' => 'Ubud Hotel'],
-            'location' => ['latitude' => -8.5069, 'longitude' => 115.2625],
-        ]),
-    ]);
+    $origin = Region::factory()->create(['name' => 'Seminyak']);
+    $destination = Region::factory()->create(['name' => 'Ubud']);
 
     Livewire::test(CreateAirportTransfer::class)
         ->fillForm([
             'title' => 'Seminyak to Ubud Transfer',
             'slug' => 'seminyak-to-ubud-transfer',
             'transfer_type' => AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-            'origin_place_selection' => 'origin-hotel',
-            'destination_place_selection' => 'destination-hotel',
+            'origin_region_id' => $origin->id,
+            'destination_region_id' => $destination->id,
             'vehicle_type' => 'Avanza',
             'max_passengers' => 4,
             'max_luggage' => 2,
@@ -185,14 +170,16 @@ test('Filament uses Google Places for both hotel transfer endpoints', function (
 
     $this->assertDatabaseHas('airport_transfers', [
         'slug' => 'seminyak-to-ubud-transfer',
-        'origin' => 'Seminyak Hotel',
-        'origin_place_id' => 'origin-hotel',
-        'origin_latitude' => -8.6913,
-        'origin_longitude' => 115.1681,
-        'destination_area' => 'Ubud Hotel',
-        'destination_place_id' => 'destination-hotel',
-        'destination_latitude' => -8.5069,
-        'destination_longitude' => 115.2625,
+        'origin' => 'Seminyak',
+        'origin_region_id' => $origin->id,
+        'origin_place_id' => null,
+        'origin_latitude' => null,
+        'origin_longitude' => null,
+        'destination_area' => 'Ubud',
+        'destination_region_id' => $destination->id,
+        'destination_place_id' => null,
+        'destination_latitude' => null,
+        'destination_longitude' => null,
         'origin_hotel_id' => null,
         'destination_hotel_id' => null,
     ]);
@@ -229,18 +216,18 @@ test('transfer page shows fleet information and customer location fields', funct
         ->assertSee('Airport Drop-off')
         ->assertSee('Hotel to Hotel')
         ->assertSee('Transfer information')
-        ->assertSee('One-way price')
-        ->assertSee('Return price')
+        ->assertDontSee('One-way price')
+        ->assertDontSee('Return price')
         ->assertSee('Remarks / Terms & Conditions')
         ->assertSee('Fares are per vehicle, not per person, and include the car, driver, gasoline, and parking fees.')
-        ->assertSee('Each car accommodates up to 4 passengers with luggage.')
+        ->assertSee('Fares depend on the number of passengers. Our team assigns a suitable vehicle.')
         ->assertSee('A surcharge of')
         ->assertSee('data-price-usd="15.00"', false)
         ->assertSee('IDR 270,000')
-        ->assertSee('IDR 350,000')
-        ->assertSee('IDR 550,000')
+        ->assertDontSee('IDR 350,000')
+        ->assertDontSee('IDR 550,000')
         ->assertSee('Route fare')
-        ->assertSee('Choose a Google Maps location to check the fare.')
+        ->assertSee('Choose a location and passenger count to check the fare.')
         ->assertSee('name="airport_transfer_id"', false)
         ->assertSee('Request transfer booking')
         ->assertDontSee('Rate area route');
@@ -254,9 +241,15 @@ test('transfer page shows fleet information and customer location fields', funct
 
 test('transfer booking is stored independently from orders and snapshots transfer details', function () {
     config(['services.google_maps.api_key' => 'test-key']);
+    $region = Region::factory()->create(['name' => 'Ubud']);
     Http::fake([
         'places.googleapis.com/v1/places/place-123' => Http::response([
             'displayName' => ['text' => 'Ubud Palace Hotel'],
+            'addressComponents' => [
+                ['longText' => 'Ubud', 'types' => ['administrative_area_level_3']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => [
                 'latitude' => -8.5069,
                 'longitude' => 115.2625,
@@ -270,6 +263,7 @@ test('transfer booking is stored independently from orders and snapshots transfe
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
         'origin' => 'Ngurah Rai International Airport (DPS)',
         'destination_area' => 'Ubud',
+        'destination_region_id' => $region->id,
         'destination_place_id' => 'place-123',
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
@@ -329,13 +323,25 @@ test('transfer booking is stored independently from orders and snapshots transfe
 
 test('hotel-to-hotel booking stores both customer-selected Google Places locations', function () {
     config(['services.google_maps.api_key' => 'test-key']);
+    $originRegion = Region::factory()->create(['name' => 'Seminyak']);
+    $destinationRegion = Region::factory()->create(['name' => 'Ubud']);
     Http::fake([
         'places.googleapis.com/v1/places/origin-123' => Http::response([
             'displayName' => ['text' => 'Seminyak Hotel'],
+            'addressComponents' => [
+                ['longText' => 'Seminyak', 'types' => ['administrative_area_level_4']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => ['latitude' => -8.6913, 'longitude' => 115.1681],
         ]),
         'places.googleapis.com/v1/places/destination-456' => Http::response([
             'displayName' => ['text' => 'Ubud Hotel'],
+            'addressComponents' => [
+                ['longText' => 'Ubud', 'types' => ['administrative_area_level_3']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => ['latitude' => -8.5069, 'longitude' => 115.2625],
         ]),
     ]);
@@ -345,8 +351,10 @@ test('hotel-to-hotel booking stores both customer-selected Google Places locatio
         'slug' => 'seminyak-to-ubud',
         'transfer_type' => AirportTransfer::TYPE_HOTEL_TO_HOTEL,
         'origin' => 'Seminyak Hotel',
+        'origin_region_id' => $originRegion->id,
         'origin_place_id' => 'origin-123',
         'destination_area' => 'Ubud Hotel',
+        'destination_region_id' => $destinationRegion->id,
         'destination_place_id' => 'destination-456',
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
@@ -383,9 +391,15 @@ test('hotel-to-hotel booking stores both customer-selected Google Places locatio
 
 test('airport drop-off booking lets the customer select the pickup location', function () {
     config(['services.google_maps.api_key' => 'test-key']);
+    $region = Region::factory()->create(['name' => 'Seminyak']);
     Http::fake([
         'places.googleapis.com/v1/places/pickup-123' => Http::response([
             'displayName' => ['text' => 'Seminyak Hotel'],
+            'addressComponents' => [
+                ['longText' => 'Seminyak', 'types' => ['administrative_area_level_4']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => ['latitude' => -8.6913, 'longitude' => 115.1681],
         ]),
     ]);
@@ -395,6 +409,7 @@ test('airport drop-off booking lets the customer select the pickup location', fu
         'slug' => 'seminyak-to-airport',
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_DROPOFF,
         'origin' => 'Seminyak Hotel',
+        'origin_region_id' => $region->id,
         'origin_place_id' => 'pickup-123',
         'destination_area' => 'Ngurah Rai International Airport (DPS)',
         'vehicle_type' => 'Toyota Avanza',
@@ -428,13 +443,28 @@ test('airport drop-off booking lets the customer select the pickup location', fu
         ->and($booking->unit_price)->toBe('19.44');
 });
 
-test('route price is looked up by the selected Google Place ID in airport transfers', function () {
+test('route price uses the selected Google location region and excludes inactive transfers', function () {
+    config(['services.google_maps.api_key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'places.googleapis.com/v1/places/place-seminyak' => Http::response([
+            'displayName' => ['text' => 'Seminyak Hotel'],
+            'addressComponents' => [
+                ['longText' => 'Seminyak', 'types' => ['administrative_area_level_4']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
+            'location' => ['latitude' => -8.6913, 'longitude' => 115.1681],
+        ]),
+    ]);
+    $region = Region::factory()->create(['name' => 'Seminyak']);
     $transfer = AirportTransfer::query()->create([
         'title' => 'Airport to Seminyak',
         'slug' => 'airport-to-seminyak',
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
         'origin' => 'Ngurah Rai International Airport (DPS)',
         'destination_area' => 'Seminyak',
+        'destination_region_id' => $region->id,
         'destination_place_id' => 'place-seminyak',
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
@@ -450,6 +480,7 @@ test('route price is looked up by the selected Google Place ID in airport transf
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
         'origin' => 'Ngurah Rai International Airport (DPS)',
         'destination_area' => 'Seminyak',
+        'destination_region_id' => $region->id,
         'destination_place_id' => 'place-seminyak',
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
@@ -488,16 +519,22 @@ test('route price is looked up by the selected Google Place ID in airport transf
     ]))
         ->assertOk()
         ->assertJsonPath('matched', false)
-        ->assertJsonPath('message', 'No active fare matches the selected area.');
+        ->assertJsonPath('message', 'No active fare matches the selected area. Please contact our team.');
 });
 
-test('route price resolves a hotel place ID to its full address and matches the configured area', function () {
+test('route price resolves a hotel place ID to its configured region', function () {
     config(['services.google_maps.api_key' => 'test-key']);
+    $region = Region::factory()->create(['name' => 'Seminyak']);
     Http::preventStrayRequests();
     Http::fake([
         'places.googleapis.com/v1/places/seminyak-hotel-place' => Http::response([
             'displayName' => ['text' => 'Seminyak Guesthouse'],
             'formattedAddress' => 'Jalan Kayu Aya, Seminyak, Kuta, Badung Regency, Bali, Indonesia',
+            'addressComponents' => [
+                ['longText' => 'Seminyak', 'types' => ['administrative_area_level_4']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => [
                 'latitude' => -8.6913,
                 'longitude' => 115.1681,
@@ -511,6 +548,7 @@ test('route price resolves a hotel place ID to its full address and matches the 
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
         'origin' => 'Ngurah Rai International Airport (DPS)',
         'destination_area' => 'Seminyak, Bali',
+        'destination_region_id' => $region->id,
         'destination_place_id' => 'seminyak-area-place',
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,
@@ -531,13 +569,19 @@ test('route price resolves a hotel place ID to its full address and matches the 
         ->assertJsonPath('return_price', '30.55');
 });
 
-test('transfer booking rechecks the full Google address against the configured area', function () {
+test('transfer booking rechecks the Google region against the configured region', function () {
     config(['services.google_maps.api_key' => 'test-key']);
+    $region = Region::factory()->create(['name' => 'Seminyak']);
     Http::preventStrayRequests();
     Http::fake([
         'places.googleapis.com/v1/places/seminyak-hotel-place' => Http::response([
             'displayName' => ['text' => 'Seminyak Guesthouse'],
             'formattedAddress' => 'Jalan Kayu Aya, Seminyak, Kuta, Badung Regency, Bali, Indonesia',
+            'addressComponents' => [
+                ['longText' => 'Seminyak', 'types' => ['administrative_area_level_4']],
+                ['longText' => 'Bali', 'types' => ['administrative_area_level_1']],
+                ['shortText' => 'ID', 'types' => ['country']],
+            ],
             'location' => [
                 'latitude' => -8.6913,
                 'longitude' => 115.1681,
@@ -551,6 +595,7 @@ test('transfer booking rechecks the full Google address against the configured a
         'transfer_type' => AirportTransfer::TYPE_AIRPORT_PICKUP,
         'origin' => 'Ngurah Rai International Airport (DPS)',
         'destination_area' => 'Seminyak, Bali',
+        'destination_region_id' => $region->id,
         'destination_place_id' => 'seminyak-area-place',
         'vehicle_type' => 'Toyota Avanza',
         'max_passengers' => 4,

@@ -76,14 +76,14 @@ class GooglePlaces
     }
 
     /**
-     * @return array{name: string, formatted_address: string, latitude: float, longitude: float}
+     * @return array{name: string, formatted_address: string, latitude: float, longitude: float, address_components: array}
      */
     public function getPlaceDetails(string $placeId): array
     {
         $response = Http::acceptJson()
             ->withHeaders([
                 'X-Goog-Api-Key' => $this->apiKey(),
-                'X-Goog-FieldMask' => 'displayName.text,formattedAddress,location.latitude,location.longitude',
+                'X-Goog-FieldMask' => 'displayName.text,formattedAddress,location.latitude,location.longitude,addressComponents',
             ])
             ->timeout(5)
             ->get('https://places.googleapis.com/v1/places/'.rawurlencode($placeId))
@@ -106,6 +106,7 @@ class GooglePlaces
                 : $placeName,
             'latitude' => (float) $latitude,
             'longitude' => (float) $longitude,
+            'address_components' => is_array($response->json('addressComponents')) ? $response->json('addressComponents') : [],
         ];
     }
 

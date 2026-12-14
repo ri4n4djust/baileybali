@@ -62,8 +62,9 @@
                 @endif
                 <nav
                     data-table-of-contents
+                    data-toc-mobile-header-offset
                     aria-label="Table of contents"
-                    class="sticky top-[65px] z-40 mt-5 w-full min-w-0 overflow-hidden border-y border-stone-200 bg-white/95 py-1.5 backdrop-blur md:top-0"
+                    class="sticky top-[var(--toc-top-offset,65px)] z-40 mt-5 w-full min-w-0 overflow-hidden border-y border-stone-200 bg-white/95 py-1.5 backdrop-blur transition-[top] duration-300 ease-in-out motion-reduce:transition-none md:top-0"
                 >
                     <div
                         data-toc-track

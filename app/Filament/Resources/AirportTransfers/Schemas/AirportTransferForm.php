@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\AirportTransfers\Schemas;
 
 use App\Models\AirportTransfer;
-use App\Services\GooglePlaces;
+use App\Models\Region;
 use App\Support\MediaUrl;
+use Closure;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,13 +22,7 @@ use Rankbeam\Seo\Filament\Forms\SEOSchemaFields;
 
 class AirportTransferForm
 {
-    private const AIRPORT_DESTINATION = '__airport__';
-
-    private const AIRPORT_DESTINATION_LABEL = 'Ngurah Rai International Airport (DPS)';
-
-    private const AIRPORT_LATITUDE = -8.7482;
-
-    private const AIRPORT_LONGITUDE = 115.1675;
+    private const AIRPORT_LABEL = 'Ngurah Rai International Airport (DPS)';
 
     public static function configure(Schema $schema): Schema
     {
@@ -58,287 +54,32 @@ class AirportTransferForm
                             ->default(AirportTransfer::TYPE_AIRPORT_PICKUP)
                             ->required()
                             ->live()
-                            ->afterStateUpdated(function (Set $set, ?string $state): void {
-                                $set('origin_hotel_id', null);
-                                $set('destination_hotel_id', null);
-                                $set('origin_place_id', null);
-                                $set('destination_place_id', null);
-                                $set('origin_place_selection', null);
-                                $set('destination_place_selection', null);
-                                $set('origin_latitude', null);
-                                $set('origin_longitude', null);
-                                $set('destination_latitude', null);
-                                $set('destination_longitude', null);
-                                $set(
-                                    'origin',
-                                    $state === AirportTransfer::TYPE_AIRPORT_PICKUP
-                                        ? self::AIRPORT_DESTINATION_LABEL
-                                        : '',
-                                );
-                                $set(
-                                    'destination_area',
-                                    $state === AirportTransfer::TYPE_AIRPORT_DROPOFF
-                                        ? self::AIRPORT_DESTINATION_LABEL
-                                        : '',
-                                );
-                                if ($state === AirportTransfer::TYPE_AIRPORT_PICKUP) {
-                                    $set('origin_latitude', self::AIRPORT_LATITUDE);
-                                    $set('origin_longitude', self::AIRPORT_LONGITUDE);
-                                }
-
-                                if ($state === AirportTransfer::TYPE_AIRPORT_DROPOFF) {
-                                    $set('destination_place_selection', self::AIRPORT_DESTINATION);
-                                    $set('destination_latitude', self::AIRPORT_LATITUDE);
-                                    $set('destination_longitude', self::AIRPORT_LONGITUDE);
-                                }
+                            ->afterStateUpdated(function (Set $set): void {
+                                $set('origin_region_id', null);
+                                $set('destination_region_id', null);
                             }),
-                        TextInput::make('origin')
-                            ->label('Airport of Origin')
-                            ->placeholder('e.g. Ngurah Rai International Airport (DPS)')
-                            ->default(self::AIRPORT_DESTINATION_LABEL)
-                            ->visible(fn (Get $get): bool => $get('transfer_type') === AirportTransfer::TYPE_AIRPORT_PICKUP)
-                            ->required(fn (Get $get): bool => $get('transfer_type') === AirportTransfer::TYPE_AIRPORT_PICKUP)
-                            ->dehydrated(fn (Get $get): bool => in_array($get('transfer_type'), [
-                                AirportTransfer::TYPE_AIRPORT_PICKUP,
-                                AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                            ], true))
-                            ->dehydratedWhenHidden(),
-                        TextInput::make('origin_place_id')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden(),
-                        TextInput::make('origin_latitude')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden()
-                            ->default(fn (Get $get): ?float => $get('transfer_type') === AirportTransfer::TYPE_AIRPORT_PICKUP
-                                ? self::AIRPORT_LATITUDE
-                                : null),
-                        TextInput::make('origin_longitude')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden()
-                            ->default(fn (Get $get): ?float => $get('transfer_type') === AirportTransfer::TYPE_AIRPORT_PICKUP
-                                ? self::AIRPORT_LONGITUDE
-                                : null),
-                        Select::make('origin_place_selection')
-                            ->label(fn (Get $get): string => $get('transfer_type') === AirportTransfer::TYPE_HOTEL_TO_HOTEL
-                                ? 'Hotel / pickup location'
-                                : 'Pickup location')
-                            ->placeholder('Search for a hotel or area')
+                        Select::make('origin_region_id')
+                            ->label('Pickup Region')
+                            ->relationship('originRegion', 'name')
                             ->searchable()
-                            ->searchDebounce(750)
-                            ->optionsLimit(10)
-                            ->searchPrompt('Type at least 3 characters to search Google Maps.')
-                            ->noSearchResultsMessage('No locations found. Check the spelling and Google Places configuration.')
-                            ->getSearchResultsUsing(fn (string $search): array => self::locationSearchResults($search))
-                            ->getOptionLabelUsing(fn (?string $value, Get $get): ?string => self::placeLabel(
-                                $value,
-                                $get('origin_place_id'),
-                                $get('origin'),
-                            ))
-                            ->afterStateHydrated(function (Get $get, Set $set): void {
-                                if (! in_array($get('transfer_type'), [
-                                    AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                    AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                                ], true)) {
-                                    return;
-                                }
-
-                                if (filled($get('origin_place_id'))) {
-                                    self::hydratePlaceDetails(
-                                        $get,
-                                        $set,
-                                        'origin_place_id',
-                                        'origin',
-                                        'origin_latitude',
-                                        'origin_longitude',
-                                        'origin_place_selection',
-                                    );
-
-                                    return;
-                                }
-
-                            })
-                            ->afterStateUpdated(function (Set $set, ?string $state): void {
-                                if (blank($state)) {
-                                    $set('origin_place_id', null);
-                                    $set('origin', '');
-                                    $set('origin_latitude', null);
-                                    $set('origin_longitude', null);
-                                    $set('origin_hotel_id', null);
-
-                                    return;
-                                }
-
-                                $place = app(GooglePlaces::class)->getPlaceDetails($state);
-                                $set('origin_place_id', $state);
-                                $set('origin', $place['name']);
-                                $set('origin_latitude', $place['latitude']);
-                                $set('origin_longitude', $place['longitude']);
-                                $set('origin_hotel_id', null);
-                            })
-                            ->helperText(fn (): string => self::googlePlacesHelperText())
-                            ->visible(fn (Get $get): bool => in_array($get('transfer_type'), [
-                                AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                            ], true))
-                            ->required(fn (Get $get): bool => in_array($get('transfer_type'), [
-                                AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                            ], true))
-                            ->dehydrated(false),
-                        TextInput::make('destination_place_id')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden(),
-                        TextInput::make('destination_latitude')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden(),
-                        TextInput::make('destination_longitude')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden(),
-                        TextInput::make('destination_area')
-                            ->hidden()
-                            ->required(fn (Get $get): bool => in_array($get('transfer_type'), [
-                                AirportTransfer::TYPE_AIRPORT_PICKUP,
-                                AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                            ], true))
-                            ->dehydrated(fn (Get $get): bool => in_array($get('transfer_type'), [
-                                AirportTransfer::TYPE_AIRPORT_PICKUP,
-                                AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                            ], true))
-                            ->dehydratedWhenHidden(),
-                        Select::make('destination_place_selection')
-                            ->label(fn (Get $get): string => $get('transfer_type') === AirportTransfer::TYPE_AIRPORT_PICKUP
-                                ? 'Destination location'
-                                : ($get('transfer_type') === AirportTransfer::TYPE_HOTEL_TO_HOTEL
-                                    ? 'Hotel / drop-off location'
-                                    : 'Destination airport'))
-                            ->placeholder('Search for a hotel or area')
-                            ->options(fn (Get $get): array => $get('transfer_type') === AirportTransfer::TYPE_AIRPORT_DROPOFF
-                                ? [self::AIRPORT_DESTINATION => self::AIRPORT_DESTINATION_LABEL]
-                                : [])
+                            ->preload()
+                            ->visible(fn (Get $get): bool => $get('transfer_type') !== AirportTransfer::TYPE_AIRPORT_PICKUP)
+                            ->required(fn (Get $get): bool => $get('transfer_type') !== AirportTransfer::TYPE_AIRPORT_PICKUP),
+                        Select::make('destination_region_id')
+                            ->label('Destination Region')
+                            ->relationship('destinationRegion', 'name')
                             ->searchable()
-                            ->searchDebounce(750)
-                            ->optionsLimit(10)
-                            ->searchPrompt('Type at least 3 characters to search Google Maps.')
-                            ->noSearchResultsMessage('No locations found. Check the spelling and Google Places configuration.')
-                            ->getSearchResultsUsing(function (Get $get, string $search): array {
-                                if ($get('transfer_type') === AirportTransfer::TYPE_AIRPORT_DROPOFF) {
-                                    return [self::AIRPORT_DESTINATION => self::AIRPORT_DESTINATION_LABEL];
-                                }
-
-                                return self::locationSearchResults($search);
-                            })
-                            ->getOptionLabelUsing(function (?string $value, Get $get): ?string {
-                                if (blank($value)) {
-                                    return null;
-                                }
-
-                                if ($value === self::AIRPORT_DESTINATION) {
-                                    return self::AIRPORT_DESTINATION_LABEL;
-                                }
-
-                                return self::placeLabel($value, $get('destination_place_id'), $get('destination_area'));
-                            })
-                            ->afterStateHydrated(function (Get $get, Set $set): void {
-                                if (! in_array($get('transfer_type'), [
-                                    AirportTransfer::TYPE_AIRPORT_PICKUP,
-                                    AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                    AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                                ], true)) {
-                                    return;
-                                }
-
-                                if (filled($get('destination_place_id'))) {
-                                    self::hydratePlaceDetails(
-                                        $get,
-                                        $set,
-                                        'destination_place_id',
-                                        'destination_area',
-                                        'destination_latitude',
-                                        'destination_longitude',
-                                        'destination_place_selection',
-                                    );
-
-                                    return;
-                                }
-
-                                if ($get('transfer_type') === AirportTransfer::TYPE_AIRPORT_DROPOFF
-                                    && in_array($get('destination_area'), [
-                                        self::AIRPORT_DESTINATION,
-                                        self::AIRPORT_DESTINATION_LABEL,
-                                        null,
-                                        '',
-                                    ], true)) {
-                                    $set('destination_place_selection', self::AIRPORT_DESTINATION);
-
-                                    return;
-                                }
-
-                            })
-                            ->afterStateUpdated(function (Set $set, ?string $state): void {
-                                if ($state === self::AIRPORT_DESTINATION) {
-                                    $set('destination_place_id', null);
-                                    $set('destination_area', self::AIRPORT_DESTINATION_LABEL);
-                                    $set('destination_latitude', self::AIRPORT_LATITUDE);
-                                    $set('destination_longitude', self::AIRPORT_LONGITUDE);
-                                    $set('destination_hotel_id', null);
-
-                                    return;
-                                }
-
-                                if (blank($state)) {
-                                    $set('destination_place_id', null);
-                                    $set('destination_area', '');
-                                    $set('destination_latitude', null);
-                                    $set('destination_longitude', null);
-                                    $set('destination_hotel_id', null);
-
-                                    return;
-                                }
-
-                                $place = app(GooglePlaces::class)->getPlaceDetails($state);
-                                $set('destination_place_id', $state);
-                                $set('destination_area', $place['name']);
-                                $set('destination_latitude', $place['latitude']);
-                                $set('destination_longitude', $place['longitude']);
-                                $set('destination_hotel_id', null);
-                            })
-                            ->helperText(fn (): string => self::googlePlacesHelperText())
-                            ->visible(fn (Get $get): bool => in_array($get('transfer_type'), [
-                                AirportTransfer::TYPE_AIRPORT_PICKUP,
-                                AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                            ], true))
-                            ->required(fn (Get $get): bool => in_array($get('transfer_type'), [
-                                AirportTransfer::TYPE_AIRPORT_PICKUP,
-                                AirportTransfer::TYPE_AIRPORT_DROPOFF,
-                                AirportTransfer::TYPE_HOTEL_TO_HOTEL,
-                            ], true))
-                            ->dehydrated(false),
-                        TextInput::make('origin_hotel_id')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden(),
-                        TextInput::make('destination_hotel_id')
-                            ->hidden()
-                            ->dehydrated()
-                            ->dehydratedWhenHidden(),
+                            ->preload()
+                            ->visible(fn (Get $get): bool => $get('transfer_type') !== AirportTransfer::TYPE_AIRPORT_DROPOFF)
+                            ->required(fn (Get $get): bool => $get('transfer_type') !== AirportTransfer::TYPE_AIRPORT_DROPOFF),
                         TextInput::make('vehicle_type')
                             ->label('Vehicle Type')
                             ->placeholder('e.g. Avanza, Innova Reborn, Toyota Hiace')
                             ->required()
                             ->maxLength(255),
                         TextInput::make('max_passengers')
-                            ->label('Maximum Passengers')
-                            ->numeric()
+                            ->label('Maximum passengers for base fare')
+                            ->integer()
                             ->minValue(1)
                             ->maxValue(255)
                             ->default(4)
@@ -364,6 +105,57 @@ class AirportTransferForm
                             ->minValue(0)
                             ->prefix('USD')
                             ->required(),
+                        Repeater::make('passenger_rates')
+                            ->label('Additional passenger fares')
+                            ->helperText('Base fare applies from 1 to the base maximum. Add non-overlapping ranges above it; unlisted passenger counts cannot be booked.')
+                            ->default([])
+                            ->schema([
+                                TextInput::make('min_passengers')
+                                    ->label('Minimum passengers')
+                                    ->integer()->minValue(1)->maxValue(255)->required(),
+                                TextInput::make('max_passengers')
+                                    ->label('Maximum passengers')
+                                    ->integer()->minValue(1)->maxValue(255)->required(),
+                                TextInput::make('one_way_price')
+                                    ->label('One-way price per vehicle')
+                                    ->numeric()->minValue(0)->maxValue(9999999999.99)->step(0.01)->rules(['decimal:0,2'])->prefix('USD')->required(),
+                                TextInput::make('return_price')
+                                    ->label('Return price per vehicle')
+                                    ->numeric()->minValue(0)->maxValue(9999999999.99)->step(0.01)->rules(['decimal:0,2'])->prefix('USD')->required(),
+                            ])
+                            ->rules([
+                                fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                    if (! is_array($value)) {
+                                        return;
+                                    }
+
+                                    $ranges = [[1, (int) $get('max_passengers')]];
+                                    foreach ($value as $rate) {
+                                        if (! is_array($rate) || ! isset($rate['min_passengers'], $rate['max_passengers'])) {
+                                            continue;
+                                        }
+                                        $min = (int) $rate['min_passengers'];
+                                        $max = (int) $rate['max_passengers'];
+                                        if ($min > $max) {
+                                            $fail('The minimum passengers must not exceed the maximum.');
+
+                                            return;
+                                        }
+                                        foreach ($ranges as [$otherMin, $otherMax]) {
+                                            if ($min <= $otherMax && $max >= $otherMin) {
+                                                $fail('Passenger ranges must not overlap, including the base fare.');
+
+                                                return;
+                                            }
+                                        }
+                                        $ranges[] = [$min, $max];
+                                    }
+                                },
+                            ])
+                            ->columns(4)
+                            ->addActionLabel('Add passenger fare')
+                            ->collapsible()
+                            ->columnSpanFull(),
                         Textarea::make('description')
                             ->label('Description')
                             ->rows(4)
@@ -394,88 +186,23 @@ class AirportTransferForm
             ]);
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private static function searchPlaces(string $search): array
+    public static function prepareData(array $data): array
     {
-        $places = app(GooglePlaces::class);
+        $isPickup = $data['transfer_type'] === AirportTransfer::TYPE_AIRPORT_PICKUP;
+        $isDropoff = $data['transfer_type'] === AirportTransfer::TYPE_AIRPORT_DROPOFF;
+        $data['origin_region_id'] = $isPickup ? null : $data['origin_region_id'];
+        $data['destination_region_id'] = $isDropoff ? null : $data['destination_region_id'];
+        $data['origin'] = $isPickup ? self::AIRPORT_LABEL : Region::query()->findOrFail($data['origin_region_id'])->name;
+        $data['destination_area'] = $isDropoff ? self::AIRPORT_LABEL : Region::query()->findOrFail($data['destination_region_id'])->name;
+        $data['origin_place_id'] = null;
+        $data['destination_place_id'] = null;
+        $data['origin_latitude'] = $isPickup ? -8.7482 : null;
+        $data['origin_longitude'] = $isPickup ? 115.1675 : null;
+        $data['destination_latitude'] = $isDropoff ? -8.7482 : null;
+        $data['destination_longitude'] = $isDropoff ? 115.1675 : null;
+        $data['origin_hotel_id'] = null;
+        $data['destination_hotel_id'] = null;
 
-        if (! $places->isConfigured() || Str::length(trim($search)) < 3) {
-            return [];
-        }
-
-        return $places->search(trim($search));
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private static function locationSearchResults(string $search): array
-    {
-        $search = trim($search);
-
-        if (Str::length($search) < 3) {
-            return [];
-        }
-
-        return self::searchPlaces($search);
-    }
-
-    private static function hydratePlaceDetails(
-        Get $get,
-        Set $set,
-        string $placeIdField,
-        string $nameField,
-        string $latitudeField,
-        string $longitudeField,
-        string $selectionField,
-    ): void {
-        $placeId = $get($placeIdField);
-
-        if (! is_string($placeId) || $placeId === '') {
-            return;
-        }
-
-        $set($selectionField, $placeId);
-
-        if (! app(GooglePlaces::class)->isConfigured()
-            || (filled($get($nameField)) && $get($nameField) !== 'Google Maps location'
-                && filled($get($latitudeField)) && filled($get($longitudeField)))) {
-            return;
-        }
-
-        $place = app(GooglePlaces::class)->getPlaceDetails($placeId);
-        $set($nameField, $place['name']);
-        $set($latitudeField, $place['latitude']);
-        $set($longitudeField, $place['longitude']);
-    }
-
-    private static function placeLabel(?string $value, ?string $placeId, ?string $savedName = null): ?string
-    {
-        if (blank($value)) {
-            return null;
-        }
-
-        if ($value !== $placeId) {
-            return $value;
-        }
-
-        if (filled($savedName) && $savedName !== 'Google Maps location') {
-            return $savedName;
-        }
-
-        $places = app(GooglePlaces::class);
-
-        return $places->isConfigured()
-            ? $places->getPlaceName($value)
-            : 'Google Maps location (API key not configured)';
-    }
-
-    private static function googlePlacesHelperText(): string
-    {
-        return app(GooglePlaces::class)->isConfigured()
-            ? 'Results are provided by Google Maps. If suggestions do not appear, check Places API (New), billing, and server-side API key access.'
-            : 'Google Places is not configured.';
+        return $data;
     }
 }

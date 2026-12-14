@@ -9,6 +9,7 @@ use App\Models\Destination;
 use App\Models\ReviewRequest;
 use App\Models\TourActivity;
 use App\Support\MediaUrl;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
@@ -21,7 +22,7 @@ class BookableProductCatalog
     {
         return collect()
             ->concat(TourActivity::query()
-                ->with(['destination', 'categories' => fn ($query) => $query->where('is_active', true)])
+                ->with(['region', 'destination.region', 'categories' => fn ($query) => $query->where('is_active', true)])
                 ->where('is_active', true)
                 ->orderBy('title')
                 ->get()
@@ -29,7 +30,10 @@ class BookableProductCatalog
                     'categories' => $product->categories->map->only(['name', 'slug'])->all(),
                 ]))
             ->concat(Daytrip::query()
-                ->with(['items.itemable', 'categories' => fn ($query) => $query->where('is_active', true)])
+                ->with([
+                    'items.itemable' => fn (MorphTo $morphTo) => $morphTo->morphWith([Destination::class => ['region']]),
+                    'categories' => fn ($query) => $query->where('is_active', true),
+                ])
                 ->where('is_active', true)
                 ->orderBy('title')
                 ->get()
@@ -99,12 +103,12 @@ class BookableProductCatalog
     {
         return match ($type) {
             'tour-activity' => TourActivity::query()
-                ->with('destination')
+                ->with(['region', 'destination.region'])
                 ->where('is_active', true)
                 ->where('slug', $slug)
                 ->firstOrFail(),
             'daytrip' => Daytrip::query()
-                ->with('items.itemable')
+                ->with(['items.itemable' => fn (MorphTo $morphTo) => $morphTo->morphWith([Destination::class => ['region']])])
                 ->where('is_active', true)
                 ->where('slug', $slug)
                 ->firstOrFail(),
@@ -206,13 +210,13 @@ class BookableProductCatalog
             ? $product->destination?->name
             : null;
         $regions = match (true) {
-            $product instanceof TourActivity => collect([$product->destination?->region])
+            $product instanceof TourActivity => collect([$product->region?->name ?? $product->destination?->region?->name])
                 ->filter(fn (mixed $region): bool => is_string($region) && filled($region))
                 ->values()
                 ->all(),
             $product instanceof Daytrip => $product->items
                 ->map(fn (DaytripItem $item): mixed => $item->itemable instanceof Destination
-                    ? $item->itemable->region
+                    ? $item->itemable->region?->name
                     : null)
                 ->filter(fn (mixed $region): bool => is_string($region) && filled($region))
                 ->unique()
@@ -336,7 +340,7 @@ class BookableProductCatalog
     private function subtitle(TourActivity|Daytrip|AirportTransfer $product): string
     {
         if ($product instanceof TourActivity) {
-            return collect([$product->destination?->name, $product->duration])->filter()->implode(' - ');
+            return collect([$product->destination?->name ?? $product->region?->name, $product->duration])->filter()->implode(' - ');
         }
 
         if ($product instanceof Daytrip) {

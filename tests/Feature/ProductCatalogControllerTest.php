@@ -5,6 +5,7 @@ use App\Models\CatalogCategory;
 use App\Models\CatalogTag;
 use App\Models\Daytrip;
 use App\Models\Destination;
+use App\Models\Region;
 use App\Models\TourActivity;
 use App\Services\BookableProductCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -204,14 +205,14 @@ test('the complete catalog filters special offers by region and feature tags', f
     $ubud = Destination::query()->create([
         'name' => 'Ubud',
         'slug' => 'ubud-featured',
-        'region' => 'Gianyar',
+        'region_id' => Region::factory()->create(['name' => 'Gianyar'])->id,
         'is_featured' => true,
         'is_active' => true,
     ]);
     $canggu = Destination::query()->create([
         'name' => 'Canggu',
         'slug' => 'canggu-region',
-        'region' => 'Badung',
+        'region_id' => Region::factory()->create(['name' => 'Badung'])->id,
         'is_featured' => false,
         'is_active' => true,
     ]);
@@ -363,7 +364,7 @@ test('catalog tags from the database drive custom catalog filters', function () 
     $destination = Destination::query()->create([
         'name' => 'Sidemen',
         'slug' => 'sidemen-hidden-gem',
-        'region' => 'Karangasem',
+        'region_id' => Region::factory()->create(['name' => 'Karangasem'])->id,
         'is_active' => true,
     ]);
 
@@ -415,7 +416,7 @@ test('destination detail recommends catalog experiences and transfers', function
     $destination = Destination::query()->create([
         'name' => 'Ubud',
         'slug' => 'ubud',
-        'region' => 'Gianyar',
+        'region_id' => Region::factory()->create(['name' => 'Gianyar'])->id,
         'description' => '<h2>Culture</h2><p>Explore temples and rice terraces.</p>',
         'is_featured' => true,
         'is_active' => true,

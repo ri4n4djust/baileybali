@@ -279,7 +279,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (mobileHeader) {
-        const syncBookingBar = () => {
+        const mobileTableOfContents = document.querySelector('[data-toc-mobile-header-offset]');
+        const syncMobileLayout = () => {
+            if (mobileTableOfContents) {
+                const headerVisible = mobileViewport.matches && !mobileHeader.classList.contains('-translate-y-full');
+                mobileTableOfContents.style.setProperty('--toc-top-offset', `${headerVisible ? mobileHeader.offsetHeight : 0}px`);
+            }
+
             if (!mobileBookingBar) {
                 return;
             }
@@ -301,7 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             lastScrollPosition = currentScrollPosition;
             scrollFrameRequested = false;
-            syncBookingBar();
+            syncMobileLayout();
         };
 
         window.addEventListener('scroll', () => {
@@ -316,13 +322,19 @@ document.addEventListener('DOMContentLoaded', () => {
         mobileViewport.addEventListener('change', () => {
             lastScrollPosition = window.scrollY;
             mobileHeader.classList.remove('-translate-y-full');
-            syncBookingBar();
+            syncMobileLayout();
         });
 
         mobileHeader.addEventListener('focusin', () => {
             mobileHeader.classList.remove('-translate-y-full');
-            syncBookingBar();
+            syncMobileLayout();
         });
+
+        window.addEventListener('resize', syncMobileLayout, { passive: true });
+        if (mobileTableOfContents && 'ResizeObserver' in window) {
+            new ResizeObserver(syncMobileLayout).observe(mobileHeader);
+        }
+        syncMobileLayout();
     }
 
     if (selector) {
@@ -476,7 +488,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 const target = document.querySelector(link.hash);
 
                 if (target) {
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (tableOfContents.hasAttribute('data-toc-mobile-header-offset') && mobileHeader && mobileViewport.matches) {
+                        const headerHeight = mobileHeader.offsetHeight;
+                        const headerVisible = !mobileHeader.classList.contains('-translate-y-full');
+                        const baseOffset = tableOfContents.offsetHeight + 12;
+                        const targetPosition = target.getBoundingClientRect().top;
+                        const scrollingUp = targetPosition < baseOffset + (headerVisible ? headerHeight : 0) + 4;
+                        const offset = baseOffset + (scrollingUp ? headerHeight : 0);
+
+                        window.scrollTo({ top: window.scrollY + targetPosition - offset, behavior: 'smooth' });
+                    } else {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                     history.replaceState(null, '', link.hash);
                 }
             });

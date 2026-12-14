@@ -32,17 +32,15 @@
             <section class="min-w-0 overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
                 <div class="border-b border-stone-200 px-5 py-5 sm:px-6">
                     <h2 class="text-xl font-black">Transfer information</h2>
-                    <p class="mt-1 text-sm text-slate-500">Vehicle and fare details are for reference only. Select your route in the booking form to confirm the applicable fare.</p>
+                    <p class="mt-1 text-sm text-slate-500">Vehicle details are for reference only. Select your route in the booking form to check the applicable fare.</p>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[760px] text-left text-sm">
+                    <table class="w-full min-w-[480px] text-left text-sm">
                         <thead class="bg-stone-50 text-xs uppercase tracking-wide text-slate-500">
                             <tr>
                                 <th scope="col" class="px-4 py-3">Service</th>
                                 <th scope="col" class="px-4 py-3">Vehicle information</th>
                                 <th scope="col" class="px-4 py-3">Capacity</th>
-                                <th scope="col" class="px-4 py-3">One-way price</th>
-                                <th scope="col" class="px-4 py-3">Return price</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-stone-100">
@@ -57,18 +55,10 @@
                                         <span class="mt-1 block text-xs">{{ $transfer['max_luggage'] }} luggage bags</span>
                                     </td>
                                     <td class="px-4 py-4 text-slate-600">{{ $transfer['max_passengers'] }} passengers</td>
-                                    <td class="whitespace-nowrap px-4 py-4 text-slate-600">
-                                        <x-price :amount="$transfer['one_way_price']" :rate="$usdIdrRate" />
-                                        <span class="mt-1 block text-xs">per vehicle</span>
-                                    </td>
-                                    <td class="whitespace-nowrap px-4 py-4 text-slate-600">
-                                        <x-price :amount="$transfer['return_price']" :rate="$usdIdrRate" />
-                                        <span class="mt-1 block text-xs">per vehicle</span>
-                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-5 py-8 text-center text-sm text-slate-500">
+                                    <td colspan="3" class="px-5 py-8 text-center text-sm text-slate-500">
                                         Vehicle details will be confirmed by our team after you submit a request.
                                     </td>
                                 </tr>
@@ -80,7 +70,7 @@
                     <h3 class="text-sm font-bold text-slate-900">Remarks / Terms &amp; Conditions</h3>
                     <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
                         <li>Fares are per vehicle, not per person, and include the car, driver, gasoline, and parking fees.</li>
-                        <li>Each car accommodates up to 4 passengers with luggage. Groups of more than 4 passengers require a different vehicle type and fare.</li>
+                        <li>Fares depend on the number of passengers. Our team assigns a suitable vehicle.</li>
                         <li>A surcharge of <x-price :amount="15" :rate="$usdIdrRate" /> per vehicle applies to pickups after 9:00 pm.</li>
                     </ul>
                 </div>
@@ -89,7 +79,7 @@
             <aside class="rounded-3xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8 lg:sticky lg:top-8">
                 <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-800">Booking request</p>
                 <h2 class="mt-2 text-2xl font-black">Choose your service and route</h2>
-                <p class="mt-2 text-sm leading-6 text-slate-600">Choose your location from Google Maps. Its full address is matched against the transfer areas configured by our team.</p>
+                <p class="mt-2 text-sm leading-6 text-slate-600">Choose your location from Google Maps. Its region is matched against the transfer fares configured by our team.</p>
 
                 <div class="mt-5 space-y-4">
                     <div>
@@ -234,12 +224,14 @@
             const routePriceMessage = document.getElementById('route-price-message');
             const airportTransferId = document.getElementById('airport_transfer_id');
             const submitButton = document.getElementById('submit-transfer-booking');
+            const passengers = document.getElementById('passengers');
             const airportPickup = @json($airportPickup);
             const airportDropoff = @json($airportDropoff);
             const hotelToHotel = @json($hotelToHotel);
             const airportLocation = @json($airportLocation);
             let selectedFare = null;
             let priceLookupVersion = 0;
+            let passengerLookupTimer;
 
             const configureEndpoint = (name, isAirport) => {
                 const placeGroup = document.getElementById(`${name}-place-group`);
@@ -273,7 +265,7 @@
                     delete pricePreview.dataset.priceUsd;
                     delete pricePreview.dataset.pricePrefix;
                     delete pricePreview.dataset.priceSuffix;
-                    pricePreview.textContent = 'Choose a Google Maps location to check the fare.';
+                    pricePreview.textContent = 'Choose a location and passenger count to check the fare.';
 
                     return;
                 }
@@ -309,6 +301,12 @@
             };
 
             const lookupRoutePrice = async () => {
+                if (!passengers.validity.valid || !passengers.value) {
+                    clearMatchedFare('Enter a valid number of passengers to check the fare.');
+
+                    return;
+                }
+
                 const originPlaceId = transferType.value === airportPickup
                     ? null
                     : document.getElementById('origin-place-id').value;
@@ -333,6 +331,7 @@
                 try {
                     const url = new URL(form.dataset.routePriceUrl, window.location.origin);
                     url.searchParams.set('transfer_type', transferType.value);
+                    url.searchParams.set('passengers', passengers.value);
 
                     if (originPlaceId) {
                         url.searchParams.set('origin_place_id', originPlaceId);
@@ -364,7 +363,8 @@
 
                     selectedFare = result;
                     airportTransferId.value = String(result.airport_transfer_id);
-                    routePriceMessage.textContent = 'Fare found for this location.';
+                    const regions = [result.origin_region, result.destination_region].filter(Boolean);
+                    routePriceMessage.textContent = `Fare found for ${regions.join(' → ')}.`;
                     submitButton.disabled = false;
                     updatePricePreview();
                 } catch (error) {
@@ -476,6 +476,12 @@
                 }
 
                 updateTransferType();
+            });
+
+            passengers.addEventListener('input', () => {
+                clearTimeout(passengerLookupTimer);
+                clearMatchedFare();
+                passengerLookupTimer = setTimeout(lookupRoutePrice, 350);
             });
 
             for (const journeyType of form.querySelectorAll('input[name="journey_type"]')) {

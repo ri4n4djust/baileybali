@@ -9,7 +9,7 @@
             <a href="{{ route('catalog.index') }}" class="text-sm font-bold text-emerald-200 transition hover:text-white">&larr; Back to home</a>
             <div class="mt-6 max-w-3xl">
                 <p class="text-sm font-bold uppercase tracking-[0.22em] text-emerald-300">Where to go</p>
-                <h1 class="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Explore all destinations</h1>
+                <h1 class="mt-3 text-4xl font-black tracking-tight sm:text-5xl">{{ $selectedRegion ? 'Explore destinations in '.$selectedRegion->name : 'Explore all destinations' }}</h1>
                 <p class="mt-4 text-lg leading-8 text-emerald-100">Discover Bali places and open destination guides with recommended experiences and transfers.</p>
             </div>
         </div>
@@ -19,7 +19,7 @@
         @if ($destinations->isEmpty())
             <div class="rounded-3xl border border-dashed border-stone-300 bg-white px-6 py-16 text-center">
                 <p class="text-lg font-bold text-slate-800">Destinations are being prepared</p>
-                <p class="mt-2 text-slate-500">Please check back soon.</p>
+                <p class="mt-2 text-slate-500">{{ $selectedRegion ? 'No destinations are available in this region yet.' : 'Please check back soon.' }}</p>
             </div>
         @else
             <div class="grid min-w-0 gap-6 sm:grid-cols-2 lg:grid-cols-3">

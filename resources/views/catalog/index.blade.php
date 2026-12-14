@@ -26,6 +26,7 @@
                     <span class="inline-flex items-center gap-2"><span class="grid size-6 place-items-center rounded-full border border-emerald-200/60 text-amber-300" aria-hidden="true">&#10003;</span>Free Cancellation</span>
                     <span class="inline-flex items-center gap-2"><span class="grid size-6 place-items-center rounded-full border border-emerald-200/60 text-amber-300" aria-hidden="true">&#10003;</span>Pickup Available</span>
                     <span class="inline-flex items-center gap-2"><span class="grid size-6 place-items-center rounded-full border border-emerald-200/60 text-amber-300" aria-hidden="true">&#10003;</span>Guided Tour</span>
+                    <span class="inline-flex items-center gap-2"><span class="grid size-6 place-items-center rounded-full border border-emerald-200/60 text-amber-300" aria-hidden="true">&#10003;</span>Guaranteed affordable and transparent pricing</span>
                 </div>
             </div>
         </div>
@@ -33,6 +34,30 @@
             <button type="button" data-hero-slideshow-toggle class="absolute bottom-4 right-5 hidden rounded-full border border-white/40 bg-emerald-950/70 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:right-8">Pause slideshow</button>
         @endif
     </section>
+
+    @if ($regions->isNotEmpty())
+        <section class="bg-stone-50">
+            <div class="mx-auto max-w-7xl px-5 py-14 lg:px-8 lg:py-20">
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-amber-800">Explore by region</p>
+                <h2 class="mt-3 font-serif text-3xl tracking-tight text-emerald-950 sm:text-4xl">Where to go in Bali</h2>
+                <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    @foreach ($regions as $region)
+                        <a href="{{ route('destinations.index', ['region' => $region->id]) }}" class="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-emerald-900">
+                            @if ($region->thumbnail)
+                                <img src="{{ \App\Support\MediaUrl::for($region->thumbnail) }}" alt="" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
+                            @else
+                                <div class="h-full bg-gradient-to-br from-emerald-800 via-teal-700 to-amber-500"></div>
+                            @endif
+                            <div class="absolute inset-0 bg-gradient-to-t from-emerald-950/90 via-emerald-950/10 to-transparent"></div>
+                            <div class="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
+                                <h3 class="font-serif text-xl leading-tight sm:text-2xl lg:text-3xl">{{ $region->name }}</h3>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 
     @if ($recommendedDestinations->isNotEmpty())
         <section id="destinasi" class="bg-white">

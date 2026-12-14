@@ -22,7 +22,7 @@ class DestinationsTable
                 TextColumn::make('slug')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('region')
+                TextColumn::make('region.name')
                     ->label('Region')
                     ->searchable()
                     ->sortable(),

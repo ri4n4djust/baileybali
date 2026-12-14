@@ -11,7 +11,7 @@
             <div class="mt-6 grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)] lg:items-end">
                 <div id="overview" class="min-w-0 scroll-mt-28">
                     @if ($destination->region)
-                        <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-300">{{ $destination->region }}</p>
+                        <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-300">{{ $destination->region->name }}</p>
                     @endif
                     <h1 class="mt-2 text-4xl font-black tracking-tight sm:text-5xl">{{ $destination->name }}</h1>
                     @if ($destination->short_description)
@@ -35,25 +35,26 @@
     <main class="mx-auto w-full max-w-7xl min-w-0 px-5 py-12 lg:px-8 lg:py-16">
         <nav
             data-table-of-contents
+            data-toc-mobile-header-offset
             aria-label="Table of contents"
-            class="sticky top-[65px] z-40 mt-6 w-full min-w-0 overflow-hidden border-y border-white/15 bg-emerald-950/95 py-1.5 backdrop-blur md:top-0"
+            class="sticky top-[var(--toc-top-offset,65px)] z-40 mt-6 w-full min-w-0 overflow-hidden border-y border-stone-200 bg-white/95 py-1.5 backdrop-blur transition-[top] duration-300 ease-in-out motion-reduce:transition-none md:top-0"
         >
             <div
                 data-toc-track
                 class="flex w-full max-w-full touch-pan-x snap-x snap-mandatory items-center gap-1 overflow-x-auto overscroll-x-contain overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-                <a data-toc-link href="#overview" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Overview</a>
+                <a data-toc-link href="#overview" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Overview</a>
                 @if ($descriptionHtml)
-                    <a data-toc-link href="#description" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Description</a>
+                    <a data-toc-link href="#description" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Description</a>
                 @endif
                 @if ($destination->gallery)
-                    <a data-toc-link href="#gallery" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Gallery</a>
+                    <a data-toc-link href="#gallery" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Gallery</a>
                 @endif
                 @if ($activities->isNotEmpty() || $daytrips->isNotEmpty())
-                    <a data-toc-link href="#experiences" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Recommended Experiences</a>
+                    <a data-toc-link href="#experiences" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Recommended Experiences</a>
                 @endif
                 @if ($transfers->isNotEmpty())
-                    <a data-toc-link href="#transfers" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-100 transition">Transfers</a>
+                    <a data-toc-link href="#transfers" class="toc-link shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 transition">Transfers</a>
                 @endif
             </div>
         </nav>
