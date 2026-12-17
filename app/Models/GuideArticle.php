@@ -25,6 +25,7 @@ class GuideArticle extends Model
         'excerpt',
         'body',
         'thumbnail',
+        'gallery',
         'is_published',
         'published_at',
     ];
@@ -34,6 +35,7 @@ class GuideArticle extends Model
         return [
             'is_published' => 'boolean',
             'published_at' => 'datetime',
+            'gallery' => 'array',
         ];
     }
 

@@ -1,8 +1,10 @@
 <div class="space-y-4" data-review-link-modal>
-    <div>
-        <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">Order</p>
-        <p class="mt-1 text-sm text-gray-900 dark:text-white">{{ $order->order_number }} - {{ $order->product_name }}</p>
-    </div>
+    @if (isset($order))
+        <div>
+            <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">Order</p>
+            <p class="mt-1 text-sm text-gray-900 dark:text-white">{{ $order->order_number }} - {{ $order->product_name }}</p>
+        </div>
+    @endif
 
     <div>
         <label for="review-link-url" class="text-sm font-semibold text-gray-700 dark:text-gray-300">Review URL</label>
@@ -34,7 +36,7 @@
             Share
         </button>
         <a
-            href="https://wa.me/?text={{ urlencode('Please share your review for '.$order->product_name.': '.$url) }}"
+            href="https://wa.me/?text={{ urlencode(isset($order) ? 'Please share your review for '.$order->product_name.': '.$url : 'Please share your customer review: '.$url) }}"
             target="_blank"
             rel="noopener"
             class="inline-flex items-center justify-center rounded-lg border border-emerald-300 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300"

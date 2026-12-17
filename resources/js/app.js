@@ -548,8 +548,21 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('[data-itinerary-gallery]').forEach((gallery) => {
             const track = gallery.querySelector('[data-itinerary-gallery-track]');
             const galleryPhotos = Array.from(gallery.querySelectorAll('[data-itinerary-photo]'));
+            const showMore = gallery.querySelector('[data-itinerary-gallery-more]');
             const previous = gallery.querySelector('[data-itinerary-previous]');
             const next = gallery.querySelector('[data-itinerary-next]');
+
+            if (showMore) {
+                showMore.addEventListener('click', () => {
+                    const additionalPhotos = galleryPhotos.slice(5);
+
+                    additionalPhotos.forEach((photo) => {
+                        photo.hidden = false;
+                    });
+                    showMore.hidden = true;
+                    additionalPhotos[0]?.focus();
+                });
+            }
 
             if (previous && next) {
                 previous.hidden = false;

@@ -5,6 +5,7 @@ use App\Http\Controllers\BookingTrackingController;
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\CustomerBookingClaimController;
+use App\Http\Controllers\GeneralReviewController;
 use App\Http\Controllers\OrderCheckoutController;
 use App\Http\Controllers\ProductCatalogController;
 use App\Http\Controllers\ReviewRequestController;
@@ -43,6 +44,10 @@ Route::get('/r/{reviewRequest:token}', [ReviewRequestController::class, 'show'])
 Route::post('/r/{reviewRequest:token}', [ReviewRequestController::class, 'submit'])
     ->middleware('throttle:5,1')
     ->name('reviews.submit');
+Route::get('/review', [GeneralReviewController::class, 'create'])->name('general-reviews.create');
+Route::post('/review', [GeneralReviewController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('general-reviews.store');
 
 Route::get('/login', [CustomerAuthController::class, 'login'])->name('login');
 Route::post('/login', [CustomerAuthController::class, 'authenticate'])->middleware('throttle:10,1')->name('customer.login');
